@@ -80,9 +80,9 @@ class Km2Button extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4 * s),
         decoration: BoxDecoration(
           color: fill ? (hover || pressed ? Color.lerp(c.brand, c.ink, .18) : c.brand) : (hover || pressed ? c.sunken : c.surface),
-          border: fill ? null : Border.all(color: c.strong), borderRadius: BorderRadius.circular(4),
+          border: fill ? null : Border.all(color: c.line), borderRadius: BorderRadius.circular(4),
         ),
-        child: Center(widthFactor: 1, heightFactor: 1, child: T(label, 14, bold: true, lines: 2, align: TextAlign.center, color: fill ? c.on : (danger ? c.dangerInk : c.ink))),
+        child: Center(widthFactor: 1, heightFactor: 1, child: T(label, 14, lines: 2, align: TextAlign.center, color: fill ? c.on : (danger ? c.dangerInk : c.ink))),
       ),
     );
   }
@@ -103,7 +103,7 @@ class Km2IconButton extends StatelessWidget {
       label: label, onTap: onTap, order: order,
       builder: (_, hover, pressed) => Container(
         width: d, height: d,
-        decoration: BoxDecoration(color: hover || pressed ? c.sunken : c.surface, border: Border.all(color: c.strong), borderRadius: BorderRadius.circular(4)),
+        decoration: BoxDecoration(color: hover || pressed ? c.sunken : c.surface, border: Border.all(color: c.line), borderRadius: BorderRadius.circular(4)),
         child: CustomPaint(painter: _GlyphPainter(glyph, c.ink)),
       ),
     );

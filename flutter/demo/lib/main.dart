@@ -3,7 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:km2/km2.dart';
-import 'scenes.dart';
+import 'scenes.dart' as data;
+import 'scenes.dart' show Scene, Due;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,34 +29,44 @@ class _DemoAppState extends State<DemoApp> {
   late double? scale = widget.scale;
   late int page = widget.page;
   late double now = widget.now;
-  late List<Km2Event> events = today(scene);
-  bool past = false;
+  late List<Km2Event> events = data.events(scene);
+  final done = <String>{};
+  int first = 0; // 日を並べるときの左端（1 週間が入るときは、その週の月曜から）
   String? selected, message;
   List<Km2Event>? more, undo;
+  final scroll = ScrollController();
+  bool placed = false;
 
+  @override
+  void dispose() { scroll.dispose(); super.dispose(); }
+
+  List<Due> get open => [for (final d in data.dues(scene)) if (!done.contains(d.id)) d];
   void go(VoidCallback f) => setState(() { message = null; undo = null; more = null; f(); });
   void change(List<Km2Event> to, String text) => setState(() { undo = events; events = to; message = text; more = null; });
+  void check(Due d) => setState(() => done.contains(d.id) ? done.remove(d.id) : done.add(d.id));
 
-  void addAt(double a, double b) {
-    final end = min(b, a + 1);
-    final id = 'n${events.length}${a.toStringAsFixed(2)}';
-    change([...events, Km2Event(id, '新しい予定', a, end, Km2Category.other)], '${km2Time(a)}〜${km2Time(end)} に「新しい予定」を入れました。');
-    selected = id; // 入れた予定をそのまま動かせるようにする
+  void addAt(int day, double a) {
+    final start = min(a, 21.0), id = 'n${DateTime.now().microsecondsSinceEpoch}';
+    change([...events, Km2Event(id, '新しい予定', day, start, start + 1, Km2Category.other)], '${data.mdw(day)} ${km2Time(start)} に「新しい予定」を入れました。');
+    selected = id;
   }
 
+  /// 今日の、いまより後で最初に 1 時間空いている所に入れる
   void addFirst() {
-    var t = (now * 4).ceil() / 4;
-    for (final e in [...events]..sort((a, b) => a.start.compareTo(b.start))) {
+    var t = (now * 2).ceil() / 2;
+    for (final e in [for (final e in events) if (e.day == 0) e]..sort((a, b) => a.start.compareTo(b.start))) {
       if (e.end <= t) continue;
       if (e.start - t >= 1) break;
-      t = e.end;
+      t = (e.end * 2).ceil() / 2;
     }
-    t + 1 <= 24 ? addAt(t, 24) : setState(() => message = '今日はもう 1 時間の空きがありません。');
+    if (t + 1 > 22) { setState(() => message = '今日はもう 1 時間の空きがありません。'); return; }
+    first = 0;
+    addAt(0, t);
   }
 
   void shift(double d) {
     final e = events.firstWhere((x) => x.id == selected), n = e.shift(d);
-    if (n.start < 0 || n.end > 24) return;
+    if (n.start < 8 || n.end > 22) return;
     change([for (final x in events) x.id == e.id ? n : x], '「${e.title}」を ${km2Time(n.start)}〜${km2Time(n.end)} に移しました。');
   }
 
@@ -76,15 +87,9 @@ class _DemoAppState extends State<DemoApp> {
         child: LayoutBuilder(builder: (context, box) {
           final s = context.textScale, phone = box.maxWidth / s < 720;
           final mobile = defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
-          final left = events.where((e) => e.start > now).length, near = deadlines(scene).where((d) => d.day <= 1).firstOrNull;
-          final items = [
-            Km2NavItem('今日', value: left == 0 ? null : 'あと $left 件'),
-            Km2NavItem('締め切り', value: near == null ? null : '明日 ${near.note.split(' ').first}', shortValue: '明日', urgent: near != null),
-            const Km2NavItem('支出', value: '残り 47,600 円'),
-            const Km2NavItem('設定'),
-          ];
-          final body = switch (page) { 0 => _today(phone), 1 => _deadlines(phone), 2 => _spending(phone), _ => _settings(phone) };
-          final main = FocusTraversalGroup(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: body), if (page == 0) _panel(phone)]));
+          final items = [const Km2NavItem('予定'), Km2NavItem('締め切り', count: open.length), const Km2NavItem('支出'), const Km2NavItem('設定')];
+          final body = switch (page) { 0 => _week(phone), 1 => _dues(phone), 2 => _spending(phone), _ => _settings(phone) };
+          final main = FocusTraversalGroup(child: body);
           return Km2Theme(colors: c, touch: phone || mobile, child: ColoredBox(color: c.surface, child: SafeArea(child: FocusScope(autofocus: true, // 開いた直後から Tab キーで動けるようにする
             child: phone
               ? Column(children: [Expanded(child: main), Km2NeedleBar(items: items, index: page, onChanged: (i) => go(() => page = i))])
@@ -95,49 +100,73 @@ class _DemoAppState extends State<DemoApp> {
     },
   );
 
-  Widget _h(String s) => Semantics(header: true, child: T(s, 28, bold: true, lines: 2));
-  Widget _h2(String s, {int? n}) => Builder(builder: (context) => Semantics(header: true, child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-    Flexible(child: T(s, 16, bold: true)), if (n != null) ...[const SizedBox(width: 8), T('$n\u00A0件', 12, color: context.km2.ink2)],
-  ])));
-  Widget _page(bool phone, List<Widget> children) => SingleChildScrollView(
-    padding: phone ? const EdgeInsets.fromLTRB(16, 16, 16, 24) : const EdgeInsets.fromLTRB(28, 24, 32, 32),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-  );
+  /// 画面の上の帯。題名と、その画面の操作だけを置く
+  Widget _bar(bool phone, String title, {List<Widget> before = const [], List<Widget> after = const []}) => Builder(builder: (context) => Container(
+    constraints: const BoxConstraints(minHeight: 56), padding: EdgeInsets.symmetric(horizontal: phone ? 12 : 16, vertical: 6),
+    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.km2.line))),
+    child: Row(children: [
+      Expanded(child: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [Semantics(header: true, child: T(title, 20, bold: true)), ...before])),
+      for (final w in after) ...[const SizedBox(width: 8), Flexible(flex: 0, child: w)],
+    ]),
+  ));
 
-  Widget _today(bool phone) => LayoutBuilder(builder: (context, box) {
-    final s = context.textScale, m = (box.maxWidth - 60) / s, three = !phone && m >= 880, two = !phone && !three && m >= 560;
-    final all = [...events, if (three || two) ...tomorrow], dl = deadlines(scene);
-    final first = all.isEmpty ? 9.0 : all.map((e) => e.start.floorToDouble()).reduce(min), last = all.isEmpty ? 22.0 : all.map((e) => e.end.ceilToDouble()).reduce(max);
-    // せまい画面では、過ぎた時間をたたんでおく
-    final fold = phone && !past, from = fold ? now.floorToDouble() : min(9.0, first), to = max(22.0, last);
-    final base = phone ? 42.0 : ((MediaQuery.sizeOf(context).height - 140) / (to - from) / s).clamp(42.0, 64.0);
-    final hh = km2HourHeight(all, touch: context.touch, base: base, textScale: s);
-    final done = events.where((e) => e.end <= from).length;
-    final ax = Km2DayAxis.axisX(s) + 12;
-    Widget day(List<Km2Event> ev, {bool main = true}) => Km2DayAxis(
-      events: [for (final e in ev) if (e.end > from) e], from: from, to: to, hourHeight: hh, now: main ? now : null, labels: main, selected: main ? selected : null,
-      onSelect: main ? (e) => go(() => selected = selected == e.id ? null : e.id) : null,
-      onMore: main ? (l) => go(() { selected = null; more = l; }) : null, onAdd: main ? addAt : null,
-    );
-    return _page(phone, [
-      Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 16, runSpacing: 8, children: [_h('12/2（水）'), Km2Button('予定を追加', primary: true, onTap: addFirst)]),
-      const SizedBox(height: 16),
-      if (three || two) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Padding(padding: EdgeInsets.only(left: ax), child: _h2('今日', n: events.length)), const SizedBox(height: 12), day(events)])),
-        const SizedBox(width: 16),
-        SizedBox(width: (two ? 200 : 232) * s, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_h2('明日 12/3（木）'), const SizedBox(height: 12), day(tomorrow, main: false)])),
-        if (three) ...[
-          const SizedBox(width: 24),
-          SizedBox(width: 260 * s, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(padding: EdgeInsets.only(left: 68 * s), child: _h2('締め切り', n: dl.length)), const SizedBox(height: 12), Km2DeadlineAxis(items: dl, height: (to - from) * hh + 24 * s)])),
-        ],
-      ]) else ...[
-        if (phone && events.any((e) => e.end <= now.floorToDouble())) Padding(padding: const EdgeInsets.only(bottom: 8), child: Align(alignment: Alignment.centerLeft,
-          child: Km2Button(past ? '過ぎた予定をたたむ' : '過ぎた予定 $done 件を出す', onTap: () => go(() => past = !past)))),
-        day(events),
-      ],
-      if (!three) ...[const SizedBox(height: 20), _h2('締め切り', n: dl.length), Km2DeadlineList(items: dl)],
+  Widget _week(bool phone) => LayoutBuilder(builder: (context, box) {
+    final c = context.km2, s = context.textScale, g = Km2WeekGrid.gutter(s), n = Km2WeekGrid.fit(box.maxWidth, s);
+    final monday = first - (data.date(first).weekday - 1), start = n == 7 ? monday : first;
+    final days = [for (var i = 0; i < n; i++) start + i], shown = [for (final e in events) if (days.contains(e.day)) e];
+    final hh = km2HourHeight(shown, touch: context.touch, base: context.touch ? 44 : ((MediaQuery.sizeOf(context).height - 190) / 14 / s).clamp(40, 60), textScale: s);
+    if (!placed) {
+      placed = true;
+      // 開いたときは、いまの少し前から見せる
+      WidgetsBinding.instance.addPostFrameCallback((_) { 
+        if (!scroll.hasClients) return;
+        final p = scroll.position, y = (now - 8) * hh; // もう見えているなら動かさない。動かすときは時刻の線にそろえる
+        scroll.jumpTo(y < p.viewportDimension * .7 ? 0 : ((now.floor() - 1 - 8) * hh).clamp(0, p.maxScrollExtent));
+      });
+    }
+    final due = [for (final d in days) [for (final x in data.dues(scene)) if (x.day == d) x]], a = data.date(start), b = data.date(days.last);
+    void move(int d) => go(() { first = (n == 7 ? monday : first) + d; selected = null; });
+    Widget cell(int i, Widget child) => Expanded(child: Container(decoration: BoxDecoration(border: Border(left: BorderSide(color: c.line))), child: child));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _bar(phone, a.month == b.month ? '${a.month}月' : '${a.month}月〜${b.month}月', before: [
+        Km2IconButton(Km2Glyph.left, label: n == 7 ? '前の週' : '前の $n 日', onTap: start - n < -9 ? null : () => move(-n)),
+        Km2IconButton(Km2Glyph.right, label: n == 7 ? '次の週' : '次の $n 日', onTap: start + n > 18 ? null : () => move(n)),
+        if (!days.contains(0)) Km2Button('今日', onTap: () => go(() { first = 0; selected = null; })),
+      ], after: [Km2Button(phone ? '追加' : '予定を追加', primary: true, onTap: addFirst)]),
+      Container(
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+        child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(width: g, child: Align(alignment: Alignment.bottomRight, child: due.every((x) => x.isEmpty) ? null : Padding(padding: EdgeInsets.only(right: 8 * s, bottom: phone ? 14 : 6), child: T('締切', 12, color: c.ink2)))),
+          for (var i = 0; i < n; i++) cell(i, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6), child: Semantics(label: '${data.mdw(days[i])}${days[i] == 0 ? '、今日' : ''}', excludeSemantics: true, header: true, child: Row(children: [
+              Container(padding: EdgeInsets.symmetric(horizontal: days[i] == 0 ? 6 : 0), decoration: days[i] == 0 ? BoxDecoration(color: c.brand, borderRadius: BorderRadius.circular(2)) : null, child: T('${data.date(days[i]).day}', 14, bold: true, color: days[i] == 0 ? c.on : c.ink)),
+              SizedBox(width: 6 * s), Flexible(child: T(data.wday(days[i]), 12, color: c.ink2)),
+            ]))),
+            for (final d in due[i]) _dueChip(d),
+            const SizedBox(height: 4),
+          ])),
+        ])),
+      ),
+      Expanded(child: SingleChildScrollView(controller: scroll, child: Km2WeekGrid(
+        days: days, events: events, now: now, hourHeight: hh, selected: selected,
+        onSelect: (e) => go(() => selected = selected == e.id ? null : e.id), onMore: (l) => go(() { selected = null; more = l; }), onAdd: addAt,
+      ))),
+      _panel(phone),
     ]);
+  });
+
+  Widget _dueChip(Due d) => Builder(builder: (context) {
+    final c = context.km2, s = context.textScale, on = done.contains(d.id);
+    return Km2Tap(
+      label: '締め切り、${data.mdw(d.day)} ${d.time}、${d.title}', selected: on, onTap: () => check(d), radius: 2,
+      builder: (_, hover, _) => Container(
+        constraints: BoxConstraints(minHeight: context.touch ? 44 : 24), color: hover ? c.sunken : null, padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3), alignment: Alignment.centerLeft,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: EdgeInsets.only(top: 1.5 * s), child: Km2Check(on)), const SizedBox(width: 6),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(d.title, 12, lines: 4, color: on ? c.ink2 : c.ink), T(d.time, 12, color: c.ink2)])),
+        ]),
+      ),
+    );
   });
 
   Widget _panel(bool phone) => Builder(builder: (context) {
@@ -145,16 +174,17 @@ class _DemoAppState extends State<DemoApp> {
     if (e == null && more == null && message == null) return const SizedBox.shrink();
     return Container(
       decoration: BoxDecoration(color: c.surface, border: Border(top: BorderSide(color: c.strong))),
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .5),
-      padding: EdgeInsets.symmetric(horizontal: phone ? 16 : 28, vertical: 12),
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .45),
+      padding: EdgeInsets.symmetric(horizontal: phone ? 12 : 16, vertical: 10),
       child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         if (message != null) Semantics(liveRegion: true, child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 8, children: [
           T(message!, 14, lines: null),
           if (undo != null) Km2Button('元に戻す', onTap: () => setState(() { events = undo!; undo = null; message = null; })),
         ])),
-        if (message != null && e != null) const SizedBox(height: 12),
+        if (message != null && e != null) const SizedBox(height: 10),
         if (e != null) Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
-          Padding(padding: const EdgeInsets.only(right: 8), child: T('${km2Time(e.start)}〜${km2Time(e.end)}　${e.title}　${e.category.name}${e.place.isEmpty ? '' : '　${e.place}'}', 14, bold: true, lines: null)),
+          T(e.title, 14, bold: true, lines: null),
+          Padding(padding: const EdgeInsets.only(right: 8), child: T('${data.mdw(e.day)} ${km2Time(e.start)}〜${km2Time(e.end)}　${e.category.name}${e.place.isEmpty ? '' : '　${e.place}'}', 14, lines: null)),
           Km2Button('−30\u00A0分', onTap: () => shift(-.5)), Km2Button('＋30\u00A0分', onTap: () => shift(.5)), Km2Button('削除', danger: true, onTap: remove),
           Km2IconButton(Km2Glyph.close, label: '閉じる', onTap: () => go(() => selected = null)),
         ]),
@@ -166,61 +196,100 @@ class _DemoAppState extends State<DemoApp> {
     );
   });
 
-  Widget _deadlines(bool phone) => LayoutBuilder(builder: (context, box) {
-    final dl = deadlines(scene), s = context.textScale;
-    return _page(phone, [
-      _h('締め切り'), const SizedBox(height: 16),
-      if (phone) Km2DeadlineList(items: dl)
-      else Align(alignment: Alignment.centerLeft, child: SizedBox(width: min(560 * s, box.maxWidth - 60), child: Km2DeadlineAxis(items: dl, height: max(420 * s, box.maxHeight - 140)))),
+  Widget _scroll(bool phone, double max, List<Widget> children) => Expanded(child: SingleChildScrollView(child: Align(alignment: Alignment.topLeft, child: ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: max), child: Padding(padding: EdgeInsets.fromLTRB(phone ? 12 : 16, 0, phone ? 12 : 16, 32), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
+  ))));
+
+  Widget _group(String t) => Padding(padding: const EdgeInsets.only(top: 20, bottom: 4), child: Semantics(header: true, child: T(t, 14, bold: true)));
+
+  Widget _dues(bool phone) => LayoutBuilder(builder: (context, box) {
+    final c = context.km2, s = context.textScale, slim = box.maxWidth / s < 260, all = data.dues(scene), sunday = 7 - data.date(0).weekday;
+    Widget row(Due d) {
+      final on = done.contains(d.id), left = d.day == 0 ? '今日' : 'あと ${d.day} 日', near = d.day <= 1 && !on, when = '${data.mdw(d.day)} ${d.time}';
+      final title = T(d.title, 14, lines: null, color: on ? c.ink2 : c.ink), rest = T(left, 14, color: near ? c.dangerInk : c.ink2, align: TextAlign.right);
+      return Km2Tap(
+        label: '${d.title}、$when まで、$left', selected: on, onTap: () => check(d), radius: 2,
+        builder: (_, hover, _) => Container(
+          constraints: BoxConstraints(minHeight: context.touch ? 48 : 36), padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: BoxDecoration(color: hover ? c.subtle : null, border: Border(bottom: BorderSide(color: c.hair))),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: EdgeInsets.only(top: 3 * s, left: 2), child: Km2Check(on)), const SizedBox(width: 10),
+            if (phone) Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, T(slim ? when.replaceAll('（', '\u2060（\u2060') : when, 12, color: c.ink2, lines: null), if (slim) T(left, 12, color: near ? c.dangerInk : c.ink2)]))
+            else ...[Expanded(child: title), SizedBox(width: 160 * s, child: T(when, 14, color: on ? c.ink2 : c.ink))],
+            if (!slim) ...[SizedBox(width: 12 * s), SizedBox(width: phone ? null : 80 * s, child: rest)],
+          ]),
+        ),
+      );
+    }
+    final groups = [('今週', [for (final d in all) if (d.day <= sunday) d]), ('来週', [for (final d in all) if (d.day > sunday && d.day <= sunday + 7) d]), ('それ以降', [for (final d in all) if (d.day > sunday + 7) d])];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _bar(phone, '締め切り'),
+      _scroll(phone, 760 * s, [for (final (t, l) in groups) if (l.isNotEmpty) ...[_group(t), Container(height: 1, color: c.line), for (final d in l) row(d)]]),
     ]);
   });
 
-  Widget _spending(bool phone) => LayoutBuilder(builder: (context, box) {
-    final c = context.km2, s = context.textScale, wide = !phone && (box.maxWidth - 60) / s >= 860;
-    final main = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Km2AmountTotal(used: 71400, budget: 119000, pace: 7677), const SizedBox(height: 28),
-      _h2('分類ごとの予算'), const SizedBox(height: 8), const Km2AmountRows(rows: spending),
-    ]);
-    final list = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _h2('最近の記録', n: records.length), const SizedBox(height: 4),
-      for (final (d, t, k, v) in records) Container(
-        padding: const EdgeInsets.symmetric(vertical: 8), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.hair))),
-        child: MergeSemantics(child: box.maxWidth / s < 240 ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [Expanded(child: T(d, 14, bold: true)), T(km2Yen(v), 14)]),
-          T(t, 14, lines: null),
-          Row(children: [CustomPaint(size: Size(8, 14 * s), painter: Km2PatternPainter(k.pattern, k.color)), const SizedBox(width: 10), T(k.name, 12, color: c.ink2)]),
-        ]) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 44 * s, child: T(d, 14, bold: true)),
-          CustomPaint(size: Size(8, 20 * s), painter: Km2PatternPainter(k.pattern, k.color)), const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(t, 14, lines: 3), T(k.name, 12, color: c.ink2)])),
-          const SizedBox(width: 8), T(km2Yen(v), 14),
-        ])),
-      ),
-    ]);
-    return _page(phone, [
-      _h('12\u00A0月の支出'), const SizedBox(height: 12),
-      if (wide) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: main), const SizedBox(width: 48), SizedBox(width: 300 * s, child: list)])
-      else ...[main, const SizedBox(height: 28), list],
+  Widget _spending(bool phone) => Builder(builder: (context) {
+    final c = context.km2, s = context.textScale, top = [for (final (_, v, l) in data.spending) max(v, l)].reduce(max);
+    final used = data.spending.fold(0, (a, x) => a + x.$2), limit = data.spending.fold(0, (a, x) => a + x.$3);
+    Widget num(String t, double w, {bool bold = false, Color? color}) => SizedBox(width: w * s, child: T(t, 14, bold: bold, color: color, align: TextAlign.right));
+    Widget line(List<Widget> cells, {Color? under, double h = 36}) => MergeSemantics(child: Container(
+      constraints: BoxConstraints(minHeight: h * s), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: under ?? c.hair))), child: Row(children: cells)));
+    Widget head(String t, {double? w}) => w == null ? T(t, 12, color: c.ink2) : SizedBox(width: w * s, child: T(t, 12, color: c.ink2, align: TextAlign.right));
+    String rest(int v, int l) => v > l ? '${data.yen(v - l)} 超過' : data.yen(l - v);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _bar(phone, '11月の支出'),
+      _scroll(phone, 1100 * s, [
+        const SizedBox(height: 8),
+        if (phone) ...[
+          for (final (t, v, l) in [('合計', used, limit), ...data.spending]) MergeSemantics(child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t == '合計' ? c.strong : c.hair))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Wrap(alignment: WrapAlignment.spaceBetween, children: [T(t, 14, bold: t == '合計'), T('${data.yen(v)}\u00A0円', 14, bold: t == '合計')]),
+              if (t != '合計') Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Km2Bar(value: v, limit: l, max: top)),
+              Wrap(alignment: WrapAlignment.spaceBetween, children: [T('予算 ${data.yen(l)}\u00A0円', 12, color: c.ink2), T(v > l ? '${data.yen(v - l)}\u00A0円 超過' : '残り ${data.yen(l - v)}\u00A0円', 12, color: v > l ? c.dangerInk : c.ink2)]),
+            ]),
+          )),
+        ] else ...[
+          line([Expanded(child: head('分類')), head('使った額（円）', w: 110), head('予算', w: 90), head('残り', w: 110), SizedBox(width: 24 * s), Expanded(flex: 3, child: head('予算の範囲と使った額'))], under: c.strong, h: 32),
+          for (final (t, v, l) in data.spending) line([Expanded(child: T(t, 14)), num(data.yen(v), 110), num(data.yen(l), 90, color: c.ink2), num(rest(v, l), 110, color: v > l ? c.dangerInk : null), SizedBox(width: 24 * s), Expanded(flex: 3, child: Km2Bar(value: v, limit: l, max: top))]),
+          line([Expanded(child: T('合計', 14, bold: true)), num(data.yen(used), 110, bold: true), num(data.yen(limit), 90, color: c.ink2), num(rest(used, limit), 110, bold: true), SizedBox(width: 24 * s), const Expanded(flex: 3, child: SizedBox())], under: c.surface),
+        ],
+        _group('明細'),
+        Container(height: 1, color: c.line),
+        for (final (d, t, k, v) in data.records) phone
+          ? MergeSemantics(child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 8), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.hair))),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(t, 14, lines: null), T('$d　$k', 12, color: c.ink2, lines: null)])), const SizedBox(width: 8), T('${data.yen(v)}\u00A0円', 14)]),
+            ))
+          : line([SizedBox(width: 110 * s, child: T(d, 14)), Expanded(child: T(t, 14)), SizedBox(width: 90 * s, child: T(k, 14, color: c.ink2)), num(data.yen(v), 90)], h: 32),
+      ]),
     ]);
   });
 
   Widget _settings(bool phone) => Builder(builder: (context) {
     final c = context.km2, s = context.textScale;
-    Widget row(String title, String note, List<Widget> controls) => Container(
-      padding: const EdgeInsets.symmetric(vertical: 16), decoration: BoxDecoration(border: Border(top: BorderSide(color: c.strong))),
-      child: Flex(direction: phone ? Axis.vertical : Axis.horizontal, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(width: phone ? null : 240 * s, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Semantics(header: true, child: T(title, 16, bold: true)), T(note, 12, color: c.ink2, lines: null)])),
-        SizedBox(width: phone ? 0 : 24, height: phone ? 10 : 0),
-        Flexible(flex: phone ? 0 : 1, child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: controls)),
+    Widget row(String title, String? note, Widget control) => Container(
+      padding: const EdgeInsets.symmetric(vertical: 12), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.hair))),
+      child: Flex(direction: phone ? Axis.vertical : Axis.horizontal, crossAxisAlignment: phone ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: [
+        SizedBox(width: phone ? null : 260 * s, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(title, 14, lines: null), if (note != null) T(note, 12, color: c.ink2, lines: null)])),
+        SizedBox(width: phone ? 0 : 16, height: phone ? 8 : 0),
+        phone ? control : Expanded(child: Align(alignment: Alignment.centerRight, child: control)),
       ]),
     );
-    void time(double d) => go(() => now = (now + d).clamp(9.0, 21.9));
-    return _page(phone, [
-      _h('設定'), const SizedBox(height: 4), T('試作なので、変更はページを閉じると消えます。', 14, color: c.ink2, lines: null), const SizedBox(height: 16),
-      row('試す日', '「今日」と「締め切り」の中身が変わります。', [for (final x in Scene.values) Km2Button(x.label, selected: scene == x, onTap: () => go(() { scene = x; events = today(x); selected = null; past = false; }))]),
-      row('いまの時刻', '時刻を動かすと、紺の線と「次まで」が動きます。', [Km2Button('−30\u00A0分', onTap: () => time(-.5)), T(km2Time(now), 20, bold: true), Km2Button('＋30\u00A0分', onTap: () => time(.5))]),
-      row('画面の明るさ', '端末に合わせると、端末の設定に従います。', [for (final (l, v) in const [('端末に合わせる', null), ('ライト', false), ('ダーク', true)]) Km2Button(l, selected: dark == v, onTap: () => go(() => dark = v))]),
-      row('文字の大きさ', '200% でも読めるかを試せます。', [for (final (l, v) in const [('端末に合わせる', null), ('100%', 1.0), ('150%', 1.5), ('200%', 2.0)]) Km2Button(l, selected: scale == v, onTap: () => go(() => scale = v))]),
+    void time(double d) => go(() { now = (now + d).clamp(8.5, 21.9); placed = false; });
+    const lights = <bool?>[null, false, true], sizes = <double?>[null, 1.0, 1.5, 2.0];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _bar(phone, '設定'),
+      _scroll(phone, 760 * s, [
+        _group('表示'),
+        Container(height: 1, color: c.line),
+        row('明るさ', null, Km2Segments(labels: const ['端末に合わせる', 'ライト', 'ダーク'], index: lights.indexOf(dark), onChanged: (i) => go(() => dark = lights[i]))),
+        row('文字の大きさ', null, Km2Segments(labels: const ['端末に合わせる', '100%', '150%', '200%'], index: sizes.indexOf(scale), onChanged: (i) => go(() { scale = sizes[i]; placed = false; }))),
+        _group('試作の中身'),
+        Container(height: 1, color: c.line),
+        row('予定の場面', '変更はページを閉じると消える', Km2Segments(labels: [for (final x in Scene.values) x.label], index: scene.index, onChanged: (i) => go(() { scene = Scene.values[i]; events = data.events(scene); selected = null; first = 0; done.clear(); placed = false; }))),
+        row('いまの時刻', null, Wrap(spacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [Km2Button('−30\u00A0分', onTap: () => time(-.5)), T(km2Time(now), 14, bold: true), Km2Button('＋30\u00A0分', onTap: () => time(.5))])),
+      ]),
     ]);
   });
 }

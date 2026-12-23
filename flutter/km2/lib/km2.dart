@@ -4,6 +4,5 @@ library;
 export 'src/theme.dart';
 export 'src/tap.dart';
 export 'src/needle.dart';
-export 'src/day_axis.dart';
-export 'src/deadline_axis.dart';
-export 'src/amount_axis.dart';
+export 'src/week_grid.dart';
+export 'src/controls.dart';

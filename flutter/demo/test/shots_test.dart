@@ -36,13 +36,13 @@ void main() {
   for (final size in sizes) {
     for (final scale in [1.0, 2.0]) {
       for (final (name, app) in [
-        for (final x in Scene.values) ('today-${x.name}', DemoApp(scene: x, scale: scale, dark: false)),
-        ('deadline', DemoApp(scene: Scene.overlap, scale: scale, dark: false, page: 1)),
+        for (final x in Scene.values) ('week-${x.name}', DemoApp(scene: x, scale: scale, dark: false)),
+        ('due', DemoApp(scene: Scene.overlap, scale: scale, dark: false, page: 1)),
         ('spending', DemoApp(scale: scale, dark: false, page: 2)),
         ('settings', DemoApp(scale: scale, dark: false, page: 3)),
-        if (scale == 1) ('today-dark', DemoApp(scene: Scene.overlap, scale: scale, dark: true)),
-        if (scale == 1) ('today-running', DemoApp(scene: Scene.usual, scale: scale, dark: false, now: 13 + 50 / 60)),
-        if (scale == 1) ('today-soon', DemoApp(scene: Scene.short, scale: scale, dark: false, now: 13 + 16 / 60)),
+        if (scale == 1) ('week-dark', DemoApp(scene: Scene.overlap, scale: scale, dark: true)),
+        if (scale == 1) ('week-running', DemoApp(scene: Scene.usual, scale: scale, dark: false, now: 13 + 50 / 60)),
+        if (scale == 1) ('week-soon', DemoApp(scene: Scene.short, scale: scale, dark: false, now: 13 + 16 / 60)),
       ]) {
         final id = '$name-${size.width.toInt()}-${(scale * 100).toInt()}';
         testWidgets(id, (t) async {
