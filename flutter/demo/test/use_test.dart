@@ -240,6 +240,19 @@ void main() {
     expect(hh(1.5, true), 42); expect(hh(50 / 60, true), 42); expect(hh(.5, true), 64); expect(hh(.25, true), 96); expect(hh(.5, false), 48);
   });
 
+  test('本人が選んだ色も、文字が読める明るさに寄せる・色相は変えない', () {
+    double k(Color a, Color b) { final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05; return x > y ? x / y : y / x; }
+    for (final v in const [0xFF0F6CBD, 0xFF4F6BED, 0xFF038387, 0xFF13A10E, 0xFF8BBF26, 0xFFEAA300, 0xFFF7630C, 0xFFCA5010, 0xFFD13438, 0xFFE43BA6, 0xFF8764B8, 0xFF8E562E, 0xFF7A7574]) {
+      final c = Color(v);
+      final (_, ch, h) = km2ToOklch(c);
+      for (final dark in [false, true]) {
+        final t = Km2Tone.of(c, dark: dark), base = dark ? Km2Colors.night(Km2Hue.green) : Km2Colors.light(Km2Hue.green);
+        expect(k(t.face, base.ink), greaterThanOrEqualTo(7), reason: '$c'); expect(k(t.edge, base.surface), greaterThanOrEqualTo(3), reason: '$c'); expect(k(t.solid, base.surface), greaterThanOrEqualTo(3), reason: '$c');
+        if (ch > .05) expect((((km2ToOklch(t.solid).$3 - h) + 540) % 360 - 180).abs(), lessThan(6), reason: '$c');
+      }
+    }
+  });
+
   test('どの色・どの強さでも、帯と操作の文字のコントラストが 5.5 以上・枠は 3 以上', () {
     double k(Color a, Color b) { final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05; return x > y ? x / y : y / x; }
     for (final h in Km2Hue.values) { for (final x in Km2Strength.values) { for (final c in [Km2Colors.light(h, x), Km2Colors.night(h, x)]) {

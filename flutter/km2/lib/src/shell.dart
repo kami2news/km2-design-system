@@ -10,12 +10,15 @@ import 'theme.dart';
 /// アプリの外枠。色の帯のメニュー・作業面・操作欄・横に開く画面・確認の画面の置き場所を決める。
 /// アプリが自由に作るのは body の中だけ
 class Km2Shell extends StatefulWidget {
-  const Km2Shell({super.key, required this.colors, required this.title, required this.tabs, required this.index, required this.onTab, this.action, this.onAction, this.strip, required this.body, this.panel, this.side, this.dialog, this.focus = false, this.onBack});
+  const Km2Shell({super.key, required this.colors, required this.title, required this.tabs, required this.index, required this.onTab, this.tools = const [], this.action, this.onAction, this.strip, required this.body, this.panel, this.side, this.dialog, this.focus = false, this.onBack});
   final Km2Colors colors;
   final String title;
   final List<Km2TabItem> tabs;
   final int index;
   final ValueChanged<int> onTab;
+
+  /// PC の帯の右に置くもの（検索・アカウントなど）。帯の上なので onField の部品を使う
+  final List<Widget> tools;
 
   /// 主な操作。PC では帯の右に出す（スマホでは Km2PageBar に置く）
   final String? action;
@@ -86,7 +89,7 @@ class _Km2ShellState extends State<Km2Shell> with WidgetsBindingObserver {
       child: ColoredBox(color: c.field, child: Stack(children: [
         Positioned.fill(child: ExcludeFocus(excluding: widget.dialog != null, child: Padding(padding: EdgeInsets.only(bottom: keys), child: SafeArea(child: FocusScope(autofocus: true, // 開いた直後から Tab キーで動けるようにする
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (!phone && !widget.focus) ...[Km2TopTabs(title: widget.title, items: widget.tabs, index: widget.index, onChanged: _tab, open: open, onMore: more, action: widget.action == null ? null : Km2Button(widget.action!, primary: true, onField: true, onTap: widget.onAction)), ?others],
+            if (!phone && !widget.focus) ...[Km2TopTabs(title: widget.title, items: widget.tabs, index: widget.index, onChanged: _tab, open: open, onMore: more, action: widget.action == null && widget.tools.isEmpty ? null : Row(mainAxisSize: MainAxisSize.min, children: [for (final t in widget.tools) Padding(padding: const EdgeInsets.only(right: 8), child: t), if (widget.action != null) Km2Button(widget.action!, primary: true, onField: true, onTap: widget.onAction)])), ?others],
             Expanded(child: ColoredBox(color: c.surface, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(child: Stack(children: [
                 // 全画面の入力の後ろでも作業面は残し、閉じたら同じ所に戻れるようにする

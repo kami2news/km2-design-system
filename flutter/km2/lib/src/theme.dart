@@ -28,6 +28,10 @@ class Km2Colors {
       surface: const Color(0xFF1C1C1C), sunken: const Color(0xFF303030), block: const Color(0xFFF0F0F0), ink: const Color(0xFFF5F5F5), ink2: const Color(0xFFB8B8B8), edge: const Color(0xFF8A8A8A), line: const Color(0xFF555555), hair: const Color(0xFF343434), danger: const Color(0xFFFF8F8F));
   }
 
+  /// 白の代わりに少し暗い面を使うとき（まぶしさを抑える設定など）
+  Km2Colors onSurface(Color surface, {Color? sunken, Color? edge, Color? line, Color? hair}) => Km2Colors(dark: dark, field: field, accent: accent, onAccent: onAccent, deep: deep, onDeep: onDeep, tint: tint, tintEdge: tintEdge, pale: pale,
+    surface: surface, sunken: sunken ?? this.sunken, block: block, ink: ink, ink2: ink2, edge: edge ?? this.edge, line: line ?? this.line, hair: hair ?? this.hair, danger: danger);
+
   /// 塗り方ごとの、面・文字・枠の色
   ({Color face, Color text, Color? border}) paint(Km2Fill f) => switch (f) {
     Km2Fill.field => (face: tint, text: ink, border: tintEdge),
@@ -73,6 +77,32 @@ Color km2Oklch(double l, double c, double h) {
   return Color.fromARGB(255, out(4.0767416621 * x - 3.3077115913 * y + .2309699292 * z), out(-1.2684380046 * x + 2.6097574011 * y - .3413193965 * z), out(-.0041960863 * x - .7034186147 * y + 1.707614701 * z));
 }
 
+/// 本人が選んだ色（カレンダーの色など）を、KM2 の明るさと鮮やかさに寄せたもの。
+/// 分類の数や色をアプリが決められないときだけ使う。色相は変えず、もとの明るさの違いも少し残す
+class Km2Tone {
+  const Km2Tone._(this.face, this.edge, this.solid);
+
+  /// 薄い面・その枠・見本や記号に使う濃い色
+  final Color face, edge, solid;
+
+  factory Km2Tone.of(Color c, {bool dark = false}) {
+    final (l, ch, h) = km2ToOklch(c);
+    final d = (l - .55) * .35, k = ch < .03 ? 0.0 : (ch / .15).clamp(.7, 1.1);
+    return dark
+        ? Km2Tone._(km2Oklch(.40 + d * .4, .05 * k, h), km2Oklch(.62 + d * .4, .085 * k, h), km2Oklch(.72 + d * .5, .095 * k, h))
+        : Km2Tone._(km2Oklch(.86 + d * .25, .027 * k, h), km2Oklch(.60 + d * .5, .075 * k, h), km2Oklch(.47 + d, .085 * k, h));
+  }
+}
+
+/// 色から、見た目の明るさ・鮮やかさ・色相（度）を求める
+(double, double, double) km2ToOklch(Color c) {
+  double lin(double v) => v <= .04045 ? v / 12.92 : pow((v + .055) / 1.055, 2.4).toDouble();
+  final r = lin(c.r), g = lin(c.g), b = lin(c.b);
+  final l = pow(.4122214708 * r + .5363325363 * g + .0514459929 * b, 1 / 3), m = pow(.2119034982 * r + .6806995451 * g + .1073969566 * b, 1 / 3), s = pow(.0883024619 * r + .2817188376 * g + .6299787005 * b, 1 / 3);
+  final a = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, bb = .0259040371 * l + .7827717662 * m - .808675766 * s;
+  return (.2104542553 * l + .793617785 * m - .0040720468 * s, sqrt(a * a + bb * bb), atan2(bb, a) * 180 / pi);
+}
+
 /// 色と、指で押す画面かどうかを下に渡す
 class Km2Theme extends InheritedWidget {
   const Km2Theme({super.key, required this.colors, required this.touch, this.phone = false, this.focus = false, required super.child});
@@ -86,7 +116,7 @@ class Km2Theme extends InheritedWidget {
   final bool focus;
   static Km2Theme of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<Km2Theme>()!;
   @override
-  bool updateShouldNotify(Km2Theme o) => o.colors.field != colors.field || o.colors.dark != colors.dark || o.touch != touch || o.phone != phone || o.focus != focus;
+  bool updateShouldNotify(Km2Theme o) => o.colors.field != colors.field || o.colors.dark != colors.dark || o.colors.surface != colors.surface || o.touch != touch || o.phone != phone || o.focus != focus;
 }
 
 extension Km2Context on BuildContext {
@@ -100,6 +130,10 @@ extension Km2Context on BuildContext {
   /// 文字の拡大率（1〜2）。寸法を文字に合わせて広げるのに使う
   double get textScale => (MediaQuery.textScalerOf(this).scale(14) / 14).clamp(1.0, 2.0);
 }
+
+/// 書体の名前。Material の ThemeData などに渡すとき
+const km2Family = 'packages/km2/KM2Gothic';
+const km2Fallback = ['Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP'];
 
 /// 文字は 12・14・20 の 3 つ。太さは 400 と 700 だけ
 TextStyle km2Text(double size, Color color, {bool bold = false}) {

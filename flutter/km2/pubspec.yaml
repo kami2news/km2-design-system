@@ -1,6 +1,6 @@
 name: km2
 description: KM2 デザイン標準の Flutter の部品（試作）
-version: 0.1.0
+version: 0.2.0
 publish_to: none
 environment:
   sdk: ">=3.13.0 <4.0.0"
