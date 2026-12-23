@@ -111,7 +111,7 @@ class Km2WeekGrid extends StatelessWidget {
             order: days[d] * 24 + t.start, selected: t.more ? null : (sel ? true : null),
             onTap: t.more ? (onMore == null ? null : () => onMore!(t.events)) : (onSelect == null ? null : () => onSelect!(e)),
             builder: (_, hover, _) => Padding(padding: const EdgeInsets.only(bottom: 1), child: _Tile(title: t.more ? 'ほか ${t.events.length} 件' : e.title, start: km2Time(t.start), end: km2Time(t.end), place: t.more ? '' : e.place,
-              fill: past || t.more ? c.sunken : switch (kind) { Km2Fill.field => c.field, Km2Fill.ink => c.ink, _ => c.surface }, ink: past ? c.ink2 : switch (kind) { Km2Fill.field => c.onField, Km2Fill.ink => c.surface, _ => c.ink },
+              fill: past || t.more ? c.sunken : switch (kind) { Km2Fill.field => c.field, Km2Fill.ink => c.block, _ => c.surface }, ink: past ? c.ink2 : switch (kind) { Km2Fill.field => c.onField, Km2Fill.ink => c.surface, _ => c.ink },
               border: !past && kind == Km2Fill.outline ? c.ink : null, outline: sel || hover ? (kind == Km2Fill.ink && !past ? c.field : c.ink) : null, thick: sel ? 3 : 1)),
           ),
         ));

@@ -135,4 +135,15 @@ void main() {
     double hh(double hours, bool touch) => km2HourHeight([Km2Event('a', 'a', 0, 9, 9 + hours, e)], touch: touch, base: 42);
     expect(hh(1.5, true), 42); expect(hh(50 / 60, true), 42); expect(hh(.5, true), 64); expect(hh(.25, true), 96); expect(hh(.5, false), 48);
   });
+
+  test('どの色・どの強さでも、黒い文字とのコントラストが 7 以上', () {
+    for (final h in Km2Hue.values) {
+      for (final x in Km2Strength.values) {
+        final r = (h.color(x).computeLuminance() + .05) / (Km2Colors.black.computeLuminance() + .05);
+        // ignore: avoid_print
+        print('${h.label} ${x.label} #${h.color(x).toARGB32().toRadixString(16).substring(2).toUpperCase()} ${r.toStringAsFixed(1)}');
+        expect(r, greaterThanOrEqualTo(7));
+      }
+    }
+  });
 }

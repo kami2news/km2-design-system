@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/widgets.dart';
 
 /// KM2 の色。黒と、アプリごとの 1 色（field）だけで組む。
@@ -7,18 +8,42 @@ class Km2Colors {
   final bool dark;
   final Color field, surface, sunken, ink, ink2, line, hair, danger;
   Color get onField => black;
+
+  /// 黒で塗る予定の面。文字の黒より少し弱める
+  Color get block => dark ? const Color(0xFFD6D6D6) : const Color(0xFF424242);
   static const black = Color(0xFF161616), white = Color(0xFFFFFFFF);
 
   static Km2Colors light(Color field) => Km2Colors(dark: false, field: field, surface: white, sunken: const Color(0xFFEBEBEB), ink: black, ink2: const Color(0xFF595959), line: const Color(0xFFBDBDBD), hair: const Color(0xFFE2E2E2), danger: const Color(0xFFC01425));
   static Km2Colors night(Color field) => Km2Colors(dark: true, field: field, surface: const Color(0xFF1C1C1C), sunken: const Color(0xFF303030), ink: const Color(0xFFF5F5F5), ink2: const Color(0xFFB8B8B8), line: const Color(0xFF5E5E5E), hair: const Color(0xFF343434), danger: const Color(0xFFFF8F8F));
 }
 
-/// アプリの色。どれも黒い文字で 7 以上のコントラストになる明るさにそろえてある
+/// アプリの色。色相だけを選び、明るさと鮮やかさは決まりでそろえる（OKLCH）。
+/// どの色・どの強さでも、黒い文字とのコントラストは 7 以上になる
 enum Km2Hue {
-  yellow('黄', Color(0xFFFFCB00)), green('緑', Color(0xFF35BF6B)), sky('空', Color(0xFF4FB6F2)), red('朱', Color(0xFFFF7B4F));
-  const Km2Hue(this.label, this.color);
+  green('緑', .79, 155, 1), sky('空', .80, 235, 1), yellow('黄', .85, 92, 1.2), persimmon('柿', .79, 58, 1.1);
+  const Km2Hue(this.label, this.lightness, this.hue, this.gain);
   final String label;
-  final Color color;
+  final double lightness, hue;
+
+  /// 黄や柿は、鮮やかさを同じだけ下げるとベージュに見えるので、少し残す
+  final double gain;
+  Color color([Km2Strength s = Km2Strength.medium]) => km2Oklch(lightness, s.chroma * gain, hue);
+}
+
+/// 色の強さ（鮮やかさ）
+enum Km2Strength {
+  soft('弱', .065), medium('中', .09), strong('強', .125);
+  const Km2Strength(this.label, this.chroma);
+  final String label;
+  final double chroma;
+}
+
+/// 見た目の明るさ（0〜1）・鮮やかさ・色相（度）から色を作る
+Color km2Oklch(double l, double c, double h) {
+  final a = c * cos(h * pi / 180), b = c * sin(h * pi / 180);
+  final x = pow(l + .3963377774 * a + .2158037573 * b, 3), y = pow(l - .1055613458 * a - .0638541728 * b, 3), z = pow(l - .0894841775 * a - 1.291485548 * b, 3);
+  int out(double v) => ((v <= .0031308 ? 12.92 * v : 1.055 * pow(v, 1 / 2.4) - .055).clamp(0.0, 1.0) * 255).round();
+  return Color.fromARGB(255, out(4.0767416621 * x - 3.3077115913 * y + .2309699292 * z), out(-1.2684380046 * x + 2.6097574011 * y - .3413193965 * z), out(-.0041960863 * x - .7034186147 * y + 1.707614701 * z));
 }
 
 /// 色と、指で押す画面かどうかを下に渡す

@@ -13,7 +13,7 @@ void main() {
 }
 
 class DemoApp extends StatefulWidget {
-  const DemoApp({super.key, this.hue = Km2Hue.yellow, this.scene = Scene.usual, this.dark, this.scale, this.page = 0, this.now = 12 + 5 / 60});
+  const DemoApp({super.key, this.hue = Km2Hue.green, this.scene = Scene.usual, this.dark, this.scale, this.page = 0, this.now = 12 + 5 / 60});
   final Km2Hue hue;
   final Scene scene;
   final bool? dark;
@@ -26,6 +26,7 @@ class DemoApp extends StatefulWidget {
 
 class _DemoAppState extends State<DemoApp> {
   late Km2Hue hue = widget.hue;
+  Km2Strength strength = Km2Strength.medium;
   late Scene scene = widget.scene;
   late bool? dark = widget.dark;
   late double? scale = widget.scale;
@@ -80,10 +81,10 @@ class _DemoAppState extends State<DemoApp> {
 
   @override
   Widget build(BuildContext context) => WidgetsApp(
-    title: 'KM2 試作', color: hue.color, debugShowCheckedModeBanner: false,
+    title: 'KM2 試作', color: hue.color(strength), debugShowCheckedModeBanner: false,
     builder: (context, _) {
       final mq = MediaQuery.of(context);
-      final c = (dark ?? mq.platformBrightness == Brightness.dark) ? Km2Colors.night(hue.color) : Km2Colors.light(hue.color);
+      final c = (dark ?? mq.platformBrightness == Brightness.dark) ? Km2Colors.night(hue.color(strength)) : Km2Colors.light(hue.color(strength));
       return MediaQuery(
         data: mq.copyWith(textScaler: scale == null ? mq.textScaler : TextScaler.linear(scale!)),
         child: LayoutBuilder(builder: (context, box) {
@@ -287,6 +288,7 @@ class _DemoAppState extends State<DemoApp> {
         _group('表示'),
         Container(height: 1, color: c.ink),
         row('アプリの色', 'アプリごとに 1 色を選ぶ', Km2Segments(labels: [for (final h in Km2Hue.values) h.label], index: hue.index, onChanged: (i) => go(() => hue = Km2Hue.values[i]))),
+        row('色の強さ', null, Km2Segments(labels: [for (final x in Km2Strength.values) x.label], index: strength.index, onChanged: (i) => go(() => strength = Km2Strength.values[i]))),
         row('明るさ', null, Km2Segments(labels: const ['端末に合わせる', 'ライト', 'ダーク'], index: lights.indexOf(dark), onChanged: (i) => go(() => dark = lights[i]))),
         row('文字の大きさ', null, Km2Segments(labels: const ['端末に合わせる', '100%', '150%', '200%'], index: sizes.indexOf(scale), onChanged: (i) => go(() { scale = sizes[i]; placed = false; }))),
         _group('試作の中身'),
