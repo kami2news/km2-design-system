@@ -7,7 +7,10 @@ typedef Km2TapBuilder = Widget Function(BuildContext context, bool hover, bool p
 
 /// 押せるものの土台。キーボードの Enter・Space、フォーカスの枠、読み上げの名前をまとめて持つ
 class Km2Tap extends StatefulWidget {
-  const Km2Tap({super.key, required this.label, required this.onTap, required this.builder, this.selected, this.order, this.radius = 6, this.ring});
+  const Km2Tap({super.key, required this.label, required this.onTap, required this.builder, this.selected, this.order, this.radius = 6, this.ring, this.autofocus = false});
+
+  /// 開いたときに最初に選ばれているようにする
+  final bool autofocus;
   final String label;
   final VoidCallback? onTap;
   final Km2TapBuilder builder;
@@ -31,7 +34,7 @@ class _Km2TapState extends State<Km2Tap> {
     return Semantics(
       button: true, focusable: widget.onTap != null, focused: focus, enabled: widget.onTap != null, selected: widget.selected, label: widget.label, onTap: widget.onTap, excludeSemantics: true, container: true, sortKey: widget.order == null ? null : OrdinalSortKey(widget.order!),
       child: FocusableActionDetector(
-        enabled: widget.onTap != null,
+        enabled: widget.onTap != null, autofocus: widget.autofocus,
         mouseCursor: SystemMouseCursors.click,
         shortcuts: const {
           SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
@@ -67,20 +70,20 @@ class _Ring extends CustomPainter {
 
 /// ボタン。高さは指で押す画面で 44、マウスの画面で 32。onField は色の面の上に置くとき
 class Km2Button extends StatelessWidget {
-  const Km2Button(this.label, {super.key, required this.onTap, this.primary = false, this.danger = false, this.onField = false});
+  const Km2Button(this.label, {super.key, required this.onTap, this.primary = false, this.danger = false, this.onField = false, this.autofocus = false});
   final String label;
   final VoidCallback? onTap;
-  final bool primary, danger, onField;
+  final bool primary, danger, onField, autofocus;
   @override
   Widget build(BuildContext context) {
-    final c = context.km2, s = context.textScale, ink = onField ? c.onField : c.ink, paper = onField ? Km2Colors.white : c.surface;
+    final c = context.km2, s = context.textScale, ink = onField ? c.onField : c.ink, paper = onField ? Km2Colors.white : c.surface, fill = danger ? c.danger : ink;
     return Km2Tap(
-      label: label, onTap: onTap, ring: ink,
+      label: label, onTap: onTap, ring: ink, autofocus: autofocus,
       builder: (_, hover, pressed) => Container(
         constraints: BoxConstraints(minHeight: context.touch ? 44 : 32, minWidth: context.touch ? 44 : 32),
         padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4 * s),
         decoration: BoxDecoration(
-          color: primary ? (hover || pressed ? Color.lerp(ink, paper, .2) : ink) : (hover || pressed ? ink.withValues(alpha: .1) : null),
+          color: primary ? (hover || pressed ? Color.lerp(fill, paper, .2) : fill) : (hover || pressed ? ink.withValues(alpha: .1) : null),
           border: primary ? null : Border.all(color: ink), borderRadius: const BorderRadius.all(Km2Radius.control),
         ),
         child: Center(widthFactor: 1, heightFactor: 1, child: T(label, 14, lines: 2, align: TextAlign.center, color: primary ? paper : (danger ? c.danger : ink))),

@@ -84,3 +84,26 @@ class _Bar extends CustomPainter {
   @override
   bool shouldRepaint(_Bar o) => o.v != v || o.l != l || o.c.field != c.field || o.c.dark != c.dark;
 }
+
+/// 絞り込みや行き先の候補。数が変わるもの（フォルダーなど）に使う。決まった 5 つまでなら Km2Segments。
+/// 選んだものは「いまの場所」なので、メニューと同じくアプリの色で示す
+class Km2Chips extends StatelessWidget {
+  const Km2Chips({super.key, required this.labels, required this.index, required this.onChanged});
+  final List<String> labels;
+  final int? index;
+  final ValueChanged<int> onChanged;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.km2, s = context.textScale;
+    return Wrap(spacing: 6, runSpacing: 6, children: [
+      for (var i = 0; i < labels.length; i++) Km2Tap(
+        label: labels[i], selected: i == index, onTap: () => onChanged(i),
+        builder: (_, hover, pressed) => Container(
+          constraints: BoxConstraints(minHeight: context.touch ? 44 : 28, minWidth: context.touch ? 44 : 28), padding: EdgeInsets.symmetric(horizontal: 12, vertical: 3 * s),
+          decoration: BoxDecoration(color: i == index ? c.field : (hover || pressed ? c.line : c.sunken), border: Border.all(color: i == index ? c.ink : (hover || pressed ? c.line : c.sunken)), borderRadius: const BorderRadius.all(Km2Radius.control)),
+          child: Center(widthFactor: 1, heightFactor: 1, child: T(labels[i], 14, lines: 2, bold: i == index, color: i == index ? c.onField : c.ink)),
+        ),
+      ),
+    ]);
+  }
+}

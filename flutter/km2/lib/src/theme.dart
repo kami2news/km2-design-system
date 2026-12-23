@@ -53,17 +53,21 @@ Color km2Oklch(double l, double c, double h) {
 
 /// 色と、指で押す画面かどうかを下に渡す
 class Km2Theme extends InheritedWidget {
-  const Km2Theme({super.key, required this.colors, required this.touch, required super.child});
+  const Km2Theme({super.key, required this.colors, required this.touch, this.phone = false, required super.child});
   final Km2Colors colors;
   final bool touch;
+
+  /// せまい画面（メニューが下に来る）かどうか
+  final bool phone;
   static Km2Theme of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<Km2Theme>()!;
   @override
-  bool updateShouldNotify(Km2Theme o) => o.colors.field != colors.field || o.colors.dark != colors.dark || o.touch != touch;
+  bool updateShouldNotify(Km2Theme o) => o.colors.field != colors.field || o.colors.dark != colors.dark || o.touch != touch || o.phone != phone;
 }
 
 extension Km2Context on BuildContext {
   Km2Colors get km2 => Km2Theme.of(this).colors;
   bool get touch => Km2Theme.of(this).touch;
+  bool get phone => Km2Theme.of(this).phone;
 
   /// 文字の拡大率（1〜2）。寸法を文字に合わせて広げるのに使う
   double get textScale => (MediaQuery.textScalerOf(this).scale(14) / 14).clamp(1.0, 2.0);

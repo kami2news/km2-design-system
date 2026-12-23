@@ -1,6 +1,7 @@
 import 'dart:math';
-import 'package:flutter/rendering.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
+import 'reveal.dart';
 import 'tap.dart';
 import 'theme.dart';
 
@@ -129,7 +130,7 @@ class Km2WeekGrid extends StatelessWidget {
           onTapUp: (t) => onAdd!(days[(t.localPosition.dx ~/ cw).clamp(0, days.length - 1)], from + (t.localPosition.dy / hourHeight * 2).floor() / 2),
         ))),
         if (showNow) Positioned(left: g + today * cw, width: cw, top: y(now) - 1, height: 2, child: IgnorePointer(child: ColoredBox(color: c.ink))),
-        if (picked != null) Positioned.fromRect(key: const ValueKey('reveal'), rect: picked, child: _Reveal(selected!, picked)),
+        if (picked != null) Positioned.fromRect(key: const ValueKey('reveal'), rect: picked, child: Km2Reveal((selected, picked))),
         ...tiles,
         if (showNow) Positioned(left: 0, width: g - 8 * s, top: y(now) - 8.5 * s, child: Semantics(label: 'いま ${km2Time(now)}', container: true, excludeSemantics: true, sortKey: OrdinalSortKey(now), child: T(km2Time(now), 12, bold: true, color: c.ink, align: TextAlign.right))),
       ]),
@@ -179,33 +180,3 @@ class _Lines extends CustomPainter {
   @override
   bool shouldRepaint(_Lines o) => o.c.dark != c.dark || o.cw != cw || o.hh != hh || o.n != n || o.g != g;
 }
-
-/// 選んだ予定が画面の外や操作欄の下に隠れたら、見える所までスクロールする
-class _Reveal extends StatefulWidget {
-  const _Reveal(this.id, this.rect);
-  final String id;
-  final Rect rect;
-  @override
-  State<_Reveal> createState() => _RevealState();
-}
-
-class _RevealState extends State<_Reveal> {
-  @override
-  void initState() { super.initState(); _show(); }
-  @override
-  void didUpdateWidget(_Reveal old) { super.didUpdateWidget(old); if (old.id != widget.id || old.rect != widget.rect) _show(); }
-
-  void _show() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    final view = mounted ? Scrollable.maybeOf(context) : null, box = context.findRenderObject();
-    if (view == null || box == null) return;
-    final port = RenderAbstractViewport.of(box), p = view.position, top = port.getOffsetToReveal(box, 0).offset - 12, bottom = port.getOffsetToReveal(box, 1).offset + 12;
-    // 画面より長い予定は、始まりを優先して見せる
-    final to = (top < p.pixels ? top : (bottom > p.pixels ? min(bottom, top) : p.pixels)).clamp(p.minScrollExtent, p.maxScrollExtent);
-    if ((to - p.pixels).abs() < 1) return;
-    MediaQuery.disableAnimationsOf(context) ? p.jumpTo(to) : p.animateTo(to, duration: const Duration(milliseconds: 200), curve: const Cubic(.33, 0, .1, 1));
-  });
-
-  @override
-  Widget build(BuildContext context) => const IgnorePointer(child: SizedBox.expand());
-}
-
