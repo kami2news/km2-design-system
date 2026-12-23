@@ -26,10 +26,11 @@ void main() {
     final n = size.width.toInt();
     testWidgets('予定をずらして元に戻す $n', (t) async {
       await open(t, size, const DemoApp(dark: false, scale: 1));
-      final before = t.getTopLeft(tap('17:30')).dy;
+      double from13(String x) => t.getTopLeft(tap(x).first).dy - t.getTopLeft(tap('13:00').first).dy; // スクロールしても変わらない、軸の上の距離
+      final before = from13('17:30');
       await t.tap(tap('17:30')); await t.pumpAndSettle();
       await t.tap(tap('＋30')); await t.pumpAndSettle();
-      expect(t.getTopLeft(tap('18:00 から 22:00').first).dy, greaterThan(before));
+      expect(from13('18:00 から 22:00'), greaterThan(before));
       expect(find.textContaining('18:00〜22:00 に移しました'), findsOneWidget);
       await t.tap(tap('元に戻す')); await t.pumpAndSettle();
       expect(tap('17:30 から 21:30'), findsOneWidget);
@@ -53,6 +54,22 @@ void main() {
       await t.ensureVisible(tap('14:00〜14:30')); await t.pumpAndSettle();
       await t.tap(tap('14:00〜14:30')); await t.pumpAndSettle();
       expect(find.textContaining('図書館の返却'), findsWidgets);
+    });
+  }
+
+  for (final size in const [Size(320, 640), Size(375, 667), Size(1280, 600)]) {
+    testWidgets('選んだ予定は操作欄に隠れない ${size.width.toInt()}', (t) async {
+      await open(t, size, const DemoApp(dark: false, scale: 1));
+      // 自動でスクロールする ensureVisible は使わない（隠れても気づけなくなる）
+      Future<void> press(String label) async { await t.tapAt(t.getTopLeft(tap(label).first) + const Offset(20, 12)); await t.pumpAndSettle(); }
+      void seen(String label) {
+        final r = t.getRect(tap(label).first), bar = t.getRect(tap('−30')).top - 12;
+        expect(r.top, greaterThanOrEqualTo(0), reason: label);
+        expect(r.top + 44, lessThanOrEqualTo(bar), reason: label);
+      }
+      await press('17:30'); seen('17:30');
+      for (final a in ['18:00', '18:30', '19:00', '19:30']) { await press('＋30'); seen(a); }
+      for (final a in ['19:00', '18:30', '18:00', '17:30', '17:00', '16:30', '16:00']) { await press('−30'); seen(a); }
     });
   }
 

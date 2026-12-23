@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'tap.dart';
 import 'theme.dart';
@@ -146,6 +146,7 @@ class Km2DayAxis extends StatelessWidget {
       ));
     }
 
+    final picked = selected == null ? null : slots.where((g) => g.events.any((e) => e.id == selected)).firstOrNull;
     final dimX = ax + (labels ? 30 : 18), plus = context.touch ? 44.0 : 32.0;
     final dims = <Widget>[], lines = <(double, double, Color)>[];
     TextSpan span(String text, double big, Color col, bool bold) => TextSpan(children: [
@@ -193,6 +194,7 @@ class Km2DayAxis extends StatelessWidget {
         Positioned.fill(child: CustomPaint(painter: _Dims(dimX, lines))),
         if (t != null && t >= from && t <= to) Positioned(left: ax - 8, right: 0, top: y(t) - 1, height: 2, child: ColoredBox(color: c.brandStroke)),
         ...dims,
+        if (picked != null) Positioned.fromRect(key: const ValueKey('reveal'), rect: rect(picked), child: _Reveal(selected!, rect(picked))),
         ...tiles,
         if (t != null && t >= from && t <= to) ...[
           if (labels) Positioned(left: 4, top: y(t) - 12 * s, child: Semantics(label: 'いま ${km2Time(t)}', excludeSemantics: true, container: true, sortKey: OrdinalSortKey(t), child: Row(children: [
@@ -203,6 +205,35 @@ class Km2DayAxis extends StatelessWidget {
       ]),
     ));
   });
+}
+
+/// 選んだ予定が画面の外や操作欄の下に隠れたら、見える所までスクロールする
+class _Reveal extends StatefulWidget {
+  const _Reveal(this.id, this.rect);
+  final String id;
+  final Rect rect;
+  @override
+  State<_Reveal> createState() => _RevealState();
+}
+
+class _RevealState extends State<_Reveal> {
+  @override
+  void initState() { super.initState(); _show(); }
+  @override
+  void didUpdateWidget(_Reveal old) { super.didUpdateWidget(old); if (old.id != widget.id || old.rect != widget.rect) _show(); }
+
+  void _show() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final view = mounted ? Scrollable.maybeOf(context) : null, box = context.findRenderObject();
+    if (view == null || box == null) return;
+    final port = RenderAbstractViewport.of(box), p = view.position, top = port.getOffsetToReveal(box, 0).offset - 12, bottom = port.getOffsetToReveal(box, 1).offset + 12;
+    // 画面より長い予定は、始まりを優先して見せる
+    final to = (top < p.pixels ? top : (bottom > p.pixels ? min(bottom, top) : p.pixels)).clamp(p.minScrollExtent, p.maxScrollExtent);
+    if ((to - p.pixels).abs() < 1) return;
+    MediaQuery.disableAnimationsOf(context) ? p.jumpTo(to) : p.animateTo(to, duration: const Duration(milliseconds: 200), curve: const Cubic(.33, 0, .1, 1));
+  });
+
+  @override
+  Widget build(BuildContext context) => const IgnorePointer(child: SizedBox.expand());
 }
 
 /// 読み上げで、時刻の順に読ませる

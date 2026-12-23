@@ -38,8 +38,9 @@ class _DemoAppState extends State<DemoApp> {
 
   void addAt(double a, double b) {
     final end = min(b, a + 1);
-    change([...events, Km2Event('n${events.length}${a.toStringAsFixed(2)}', '新しい予定', a, end, Km2Category.other)], '${km2Time(a)}〜${km2Time(end)} に「新しい予定」を入れました。');
-    selected = null;
+    final id = 'n${events.length}${a.toStringAsFixed(2)}';
+    change([...events, Km2Event(id, '新しい予定', a, end, Km2Category.other)], '${km2Time(a)}〜${km2Time(end)} に「新しい予定」を入れました。');
+    selected = id; // 入れた予定をそのまま動かせるようにする
   }
 
   void addFirst() {
