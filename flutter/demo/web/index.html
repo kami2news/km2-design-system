@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <title>KM2 試作</title>
+  <meta name="claude:search" content="KM2 デザイン標準の動く試作。今日の予定を時刻の軸、締め切りを日数の軸、支出を金額の軸で見せる。左または下の「針」のメニューで画面を移り、設定で場面・時刻・明るさ・文字の大きさを切り替えて試せる。">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    :root{--bg:#fff;--ink:#242424;--sub:#616161;--line:#d1d1d1;--b:#10218b}
+    @media(prefers-color-scheme:dark){:root{--bg:#292929;--ink:#fff;--sub:#adadad;--line:#666;--b:#7a8cf5}}
+    html,body{margin:0;height:100%;background:var(--bg)}
+    #load{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 24px;max-width:420px;margin:auto;color:var(--ink);font:14px/20px "BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif}
+    #load b{font-size:20px;line-height:28px}
+    #load i{display:block;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+    #load i::before{content:"";display:block;height:100%;width:var(--p,8%);background:var(--b)}
+    #load small{font-size:12px;line-height:18px;color:var(--sub)}
+  </style>
+</head>
+<body>
+  <div id="load" role="status"><b>KM2 試作</b><i></i><span id="step">1/2　本体を読み込んでいます</span><small>合わせて約 14 MB。回線によって 5〜20 秒ほどかかります。</small></div>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+name: km2_demo
+description: KM2 の試作（今日・締め切り・支出）
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+  flutter: ">=3.47.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  km2:
+    path: ../km2
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

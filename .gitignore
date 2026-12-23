@@ -1,0 +1,8 @@
+.dart_tool/
+build/
+flutter/demo/test/shots/
+flutter/demo/test/failures/
+*.iml
+.idea/
+pubspec.lock
+__pycache__/
