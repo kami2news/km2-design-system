@@ -30,10 +30,10 @@ dependencies:
     git:
       url: https://github.com/kami2news/km2-design-system
       path: flutter/km2
-      ref: km2-flutter-v0.2.0
+      ref: ccf450ef0f5e4e3ea93f9e68363fa5993397a71f # v0.2.0
 ```
 
-`import 'package:km2/km2.dart';` だけで使う。Material は要らないが、Material のアプリの中でも使える（[スケジュール確認アプリ](https://github.com/kami2news/schedule-check/tree/km2)が最初の例。`Km2Theme` を `MaterialApp.builder` で渡し、`Km2Shell` を最初の画面に置く）。まだ 1.0 の前なので、名前や引数は変わることがある。`ref` で版を決めて使う。
+`import 'package:km2/km2.dart';` だけで使う。Material は要らないが、Material のアプリの中でも使える（[スケジュール確認アプリ](https://github.com/kami2news/schedule-check/tree/km2)が最初の例。`Km2Theme` を `MaterialApp.builder` で渡し、`Km2Shell` を最初の画面に置く）。まだ 1.0 の前なので、名前や引数は変わることがある。`ref` にコミット番号を書いて、版を決めて使う。
 
 ## 決まり（試作 4 回目）
 
