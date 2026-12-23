@@ -211,7 +211,7 @@ class _DemoAppState extends State<DemoApp> {
   Widget _dueChip(Due d) => Builder(builder: (context) {
     final c = context.km2, s = context.textScale, on = done.contains(d.id);
     return Km2Tap(
-      label: '締め切り、${data.mdw(d.day)} ${d.time}、${d.title}', selected: on, onTap: () => check(d), radius: 4,
+      label: '締め切り、${data.mdw(d.day)} ${d.time}、${d.title}', selected: on, onTap: () => check(d), radius: 1,
       builder: (_, hover, _) => Container(
         constraints: BoxConstraints(minHeight: context.touch ? 44 : 24), color: hover ? c.sunken : null, padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3), alignment: Alignment.centerLeft,
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -248,7 +248,7 @@ class _DemoAppState extends State<DemoApp> {
       final on = done.contains(d.id), left = d.day == 0 ? '今日' : 'あと ${d.day} 日', near = d.day <= 1 && !on, when = '${data.mdw(d.day)} ${d.time}';
       final title = T(d.title, 14, lines: null, color: on ? c.ink2 : c.ink), rest = T(left, 14, color: near ? c.danger : c.ink2, align: TextAlign.right);
       return Km2Tap(
-        label: '${d.title}、$when まで、$left', selected: on, onTap: () => check(d), radius: 4,
+        label: '${d.title}、$when まで、$left', selected: on, onTap: () => check(d), radius: 1,
         builder: (_, hover, _) => Container(
           constraints: BoxConstraints(minHeight: context.touch ? 48 : 36), padding: const EdgeInsets.symmetric(vertical: 7),
           decoration: BoxDecoration(color: hover ? c.sunken : null, border: Border(bottom: BorderSide(color: c.hair))),
@@ -329,7 +329,7 @@ class _DemoAppState extends State<DemoApp> {
         row('文字の大きさ', null, Km2Segments(labels: const ['端末に合わせる', '100%', '150%', '200%'], index: sizes.indexOf(scale), onChanged: (i) => go(() { scale = sizes[i]; placed = false; }))),
         _group('試作の中身'),
         Container(height: 1, color: c.edge),
-        row('試すアプリ', '同じ KM2 で、色と主役の画面だけが違う', Km2Segments(labels: [for (final a in App.values) a.label], marks: [for (final a in App.values) Container(foregroundDecoration: BoxDecoration(border: Border.all(color: Km2Colors.white), borderRadius: BorderRadius.circular(5 * s)), child: Km2AppMark(a.mark, hue: hues[a]!, size: 22 * s))], index: app.index, onChanged: (i) => go(() { app = App.values[i]; page = 0; placed = false; draft = null; }))),
+        row('試すアプリ', '同じ KM2 で、色と主役の画面だけが違う', Km2Segments(labels: [for (final a in App.values) a.label], marks: [for (final a in App.values) Container(foregroundDecoration: BoxDecoration(border: Border.all(color: Km2Colors.white), borderRadius: BorderRadius.circular(3 * s)), child: Km2AppMark(a.mark, hue: hues[a]!, size: 22 * s))], index: app.index, onChanged: (i) => go(() { app = App.values[i]; page = 0; placed = false; draft = null; }))),
         if (app == App.pdf) row('本棚の様子', '変更はページを閉じると消える', Km2Segments(labels: [for (final x in ShelfScene.values) x.label], index: shelf.scene.index, onChanged: (i) { shelf.show(ShelfScene.values[i]); go(() => page = 0); })),
         if (app == App.schedule) ...[row('メニューの数', '6 つ以上は「ほか」にまとめる', Km2Segments(labels: const ['4\u00A0つ', '8\u00A0つ'], index: many ? 1 : 0, onChanged: (i) => go(() { many = i == 1; page = many ? 7 : 3; }))),
         row('予定の場面', '変更はページを閉じると消える', Km2Segments(labels: [for (final x in Scene.values) x.label], index: scene.index, onChanged: (i) => go(() { scene = Scene.values[i]; events = data.events(scene); selected = null; draft = null; first = 0; done.clear(); placed = false; }))),

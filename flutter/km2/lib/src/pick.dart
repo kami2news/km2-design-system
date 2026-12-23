@@ -97,7 +97,7 @@ class _Km2CalendarState extends State<Km2Calendar> {
       final d = DateTime(at.year, at.month, n), on = d == _day(widget.value), now = d == _day(widget.today), can = ok(d);
       nodes[n - 1].skipTraversal = n != at.day; // Tab で止まるのは 1 日だけ。あとは矢印で動く
       return Km2Tap(
-        label: '${km2Date(d)}${now ? '、今日' : ''}', selected: on, focusNode: nodes[n - 1], onTap: can ? () => widget.onChanged(d) : null, radius: 4,
+        label: '${km2Date(d)}${now ? '、今日' : ''}', selected: on, focusNode: nodes[n - 1], onTap: can ? () => widget.onChanged(d) : null, radius: 1,
         builder: (_, hover, pressed) => Container(
           height: h, alignment: Alignment.center, margin: const EdgeInsets.all(1),
           decoration: BoxDecoration(color: on ? c.accent : (hover || pressed ? c.sunken : null), border: now && !on ? Border.all(color: c.accent) : null, borderRadius: const BorderRadius.all(Km2Radius.item)),
@@ -196,7 +196,7 @@ class _Km2OptionsState extends State<Km2Options> {
     final c = context.km2, s = context.textScale, q = query.trim(), h = context.touch ? 44.0 : 32.0;
     final hit = [for (final o in widget.options) if (o.toLowerCase().contains(q.toLowerCase())) o], cut = !all && q.isEmpty && hit.length > widget.few + 1;
     Widget row(String text, VoidCallback tap, {bool on = false, Km2Glyph? glyph, bool? expanded}) => Km2Tap(
-      label: text, selected: on ? true : null, expanded: expanded, onTap: tap, radius: 4,
+      label: text, selected: on ? true : null, expanded: expanded, onTap: tap, radius: 1,
       builder: (_, hover, pressed) => Container(
         constraints: BoxConstraints(minHeight: h), padding: EdgeInsets.symmetric(horizontal: 9, vertical: 4 * s), color: hover || pressed ? c.sunken : null,
         child: Row(children: [SizedBox(width: 22 * s, child: Align(alignment: Alignment.centerLeft, child: on ? const Km2Icon(Km2Glyph.check) : (glyph == null ? null : Km2Icon(glyph)))), Expanded(child: T(text, 14, bold: on, lines: 2))]),

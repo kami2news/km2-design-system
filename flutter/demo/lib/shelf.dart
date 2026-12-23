@@ -247,7 +247,7 @@ class _BookState extends State<_Book> {
       child: Stack(children: [
         if (widget.selected) Positioned.fill(child: Km2Reveal(widget.trigger)),
         Km2Tap(
-          label: '${d.title}、${d.pages} ページ${d.notes > 0 ? '、付箋 ${d.notes} 枚' : ''}', selected: widget.selected ? true : null, radius: 4, onTap: widget.onTap,
+          label: '${d.title}、${d.pages} ページ${d.notes > 0 ? '、付箋 ${d.notes} 枚' : ''}', selected: widget.selected ? true : null, radius: 1, onTap: widget.onTap,
           builder: (_, hover, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             SizedBox(height: widget.height, child: Align(alignment: Alignment.bottomLeft, child: Padding(padding: const EdgeInsets.only(left: 6), child: CustomPaint(
               size: Size(w + thick, h), painter: _Cover(d, c, thick, peek ?? 0, widget.selected ? 3 : (hover ? 2 : 1)))))),

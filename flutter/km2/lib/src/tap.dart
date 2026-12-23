@@ -7,7 +7,7 @@ typedef Km2TapBuilder = Widget Function(BuildContext context, bool hover, bool p
 
 /// 押せるものの土台。キーボードの Enter・Space、フォーカスの枠、読み上げの名前をまとめて持つ
 class Km2Tap extends StatefulWidget {
-  const Km2Tap({super.key, required this.label, required this.onTap, required this.builder, this.selected, this.order, this.radius = 6, this.ring, this.autofocus = false, this.expanded, this.focusNode});
+  const Km2Tap({super.key, required this.label, required this.onTap, required this.builder, this.selected, this.order, this.radius = 2, this.ring, this.autofocus = false, this.expanded, this.focusNode});
 
   /// 開いたときに最初に選ばれているようにする
   final bool autofocus;
@@ -79,7 +79,7 @@ class _Ring extends CustomPainter {
   final double radius;
   @override
   void paint(Canvas canvas, Size s) => canvas.drawRRect(
-      RRect.fromRectAndRadius((Offset.zero & s).inflate(2), Radius.circular(radius + 2)),
+      RRect.fromRectAndRadius((Offset.zero & s).inflate(2), Radius.circular(radius + 1)),
       Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 2);
   @override
   bool shouldRepaint(_Ring o) => o.color != color;

@@ -26,7 +26,7 @@ class _Mark extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
     canvas.scale(s.width / 48);
-    final r = RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 48, 48), Radius.circular(square ? 0 : 10));
+    final r = RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 48, 48), Radius.circular(square ? 0 : 6));
     canvas.drawRRect(r, Paint()..color = hue.color());
     draw(canvas, Paint()..color = Km2Colors.white, Paint()..color = hue.at(.76, .055));
   }

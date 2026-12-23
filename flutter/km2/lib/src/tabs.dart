@@ -66,11 +66,11 @@ class Km2TopTabs extends StatelessWidget {
           AnimatedPositioned(duration: _dur(context), curve: _curve, left: x(at), width: each[index], bottom: 0, height: h, child: DecoratedBox(decoration: BoxDecoration(color: c.surface, borderRadius: const BorderRadius.vertical(top: Km2Radius.tab)))),
           for (final (k, i) in shown.indexed)
             Positioned(left: x(k), width: each[i], bottom: 0, height: h, child: Km2Tap(
-              label: items[i].say, selected: i == index, onTap: () => onChanged(i), radius: 6, ring: i == index ? c.ink : c.onField,
+              label: items[i].say, selected: i == index, onTap: () => onChanged(i), radius: 3, ring: i == index ? c.ink : c.onField,
               builder: (_, hover, pressed) => DecoratedBox(decoration: BoxDecoration(borderRadius: const BorderRadius.vertical(top: Km2Radius.tab), color: i != index && (hover || pressed) ? c.onField.withValues(alpha: .1) : null), child: Center(child: _label(context, items[i], i == index))),
             )),
           if (rest.isNotEmpty) Positioned(left: x(shown.length), width: _need(context, _others(items, rest)) + 50 * s, bottom: 0, height: h, child: Km2Tap(
-            label: _others(items, rest).say, expanded: open, onTap: () => onMore?.call(rest), radius: 6, ring: c.onField,
+            label: _others(items, rest).say, expanded: open, onTap: () => onMore?.call(rest), radius: 3, ring: c.onField,
             builder: (_, hover, pressed) => DecoratedBox(decoration: BoxDecoration(borderRadius: const BorderRadius.vertical(top: Km2Radius.tab), color: hover || pressed ? c.onField.withValues(alpha: .1) : null), child: Center(child: _label(context, _others(items, rest), false, open ? Km2Glyph.up : Km2Glyph.down))),
           )),
         ])));
@@ -112,7 +112,7 @@ class Km2BottomTabs extends StatelessWidget {
       AnimatedPositioned(duration: _dur(context), curve: _curve, left: x(at), width: cw[at], top: (at ~/ per) * h, height: h - 8, child: DecoratedBox(decoration: BoxDecoration(color: c.surface, borderRadius: const BorderRadius.vertical(bottom: Km2Radius.tab)))),
       for (final (k, i) in all.indexed)
         Positioned(left: x(k), width: cw[k], top: (k ~/ per) * h, height: h, child: Km2Tap(
-          label: i.say, selected: k == shown.length ? null : k == at, expanded: k == shown.length ? open : null, onTap: () => k == shown.length ? onMore?.call(rest) : onChanged(shown[k]), radius: 6, ring: k == at ? c.ink : c.onField,
+          label: i.say, selected: k == shown.length ? null : k == at, expanded: k == shown.length ? open : null, onTap: () => k == shown.length ? onMore?.call(rest) : onChanged(shown[k]), radius: 3, ring: k == at ? c.ink : c.onField,
           builder: (_, _, _) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Center(child: _label(context, i, k == at, k < shown.length ? null : (open ? Km2Glyph.down : Km2Glyph.up)))),
         )),
     ]))));

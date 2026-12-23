@@ -108,7 +108,7 @@ class Km2WeekGrid extends StatelessWidget {
           key: ValueKey(t.more ? 'more$d-${t.start}' : e.id), duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 160), curve: const Cubic(.33, 0, .1, 1),
           left: r.left, top: r.top, width: r.width, height: r.height,
           child: Km2Tap(
-            label: t.more ? 'ほか ${t.events.length} 件: ${t.events.map((x) => _say(x, days[d])).join('。')}' : _say(e, days[d]), radius: 4,
+            label: t.more ? 'ほか ${t.events.length} 件: ${t.events.map((x) => _say(x, days[d])).join('。')}' : _say(e, days[d]), radius: 1,
             order: days[d] * 24 + t.start, selected: t.more ? null : (sel ? true : null),
             onTap: t.more ? (onMore == null ? null : () => onMore!(t.events)) : (onSelect == null ? null : () => onSelect!(e)),
             builder: (_, hover, _) => Padding(padding: const EdgeInsets.only(bottom: 1), child: _Tile(title: t.more ? 'ほか ${t.events.length} 件' : e.title, start: km2Time(t.start), end: km2Time(t.end), place: t.more ? '' : e.place,

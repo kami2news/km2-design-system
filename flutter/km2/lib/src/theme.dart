@@ -52,9 +52,9 @@ enum Km2Hue {
   Color at(double lightness, double chroma) => km2Oklch(lightness, chroma * gain, hue);
 }
 
-/// 角の丸み。大きい部品ほど大きくする。丸いと感じるほどには丸めない
+/// 角の丸み。角は立てて、当たりをわずかに取るだけにする。大きい部品ほど少し大きい
 abstract final class Km2Radius {
-  static const tab = Radius.circular(6), control = Radius.circular(4), item = Radius.circular(2), mark = Radius.circular(2);
+  static const tab = Radius.circular(3), control = Radius.circular(2), item = Radius.circular(1), mark = Radius.circular(1);
 }
 
 /// 色の強さ（鮮やかさ）。標準は弱

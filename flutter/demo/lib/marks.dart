@@ -1,7 +1,7 @@
 // アプリの印。形は、それぞれの主役の画面にあるもの
 import 'package:flutter/widgets.dart';
 
-void _box(Canvas c, double l, double t, double r, double b, Paint p, [double k = 1]) => c.drawRRect(RRect.fromLTRBR(l, t, r, b, Radius.circular(k)), p);
+void _box(Canvas c, double l, double t, double r, double b, Paint p, [double k = .5]) => c.drawRRect(RRect.fromLTRBR(l, t, r, b, Radius.circular(k)), p);
 
 /// スケジュール: 終わった予定（薄い）と、「いま」の線にかかる予定。線は端から端まで通す
 void scheduleMark(Canvas c, Paint white, Paint tint) {
