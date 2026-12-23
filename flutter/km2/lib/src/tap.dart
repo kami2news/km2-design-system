@@ -7,7 +7,7 @@ typedef Km2TapBuilder = Widget Function(BuildContext context, bool hover, bool p
 
 /// 押せるものの土台。キーボードの Enter・Space、フォーカスの枠、読み上げの名前をまとめて持つ
 class Km2Tap extends StatefulWidget {
-  const Km2Tap({super.key, required this.label, required this.onTap, required this.builder, this.selected, this.order, this.radius = 2, this.ring});
+  const Km2Tap({super.key, required this.label, required this.onTap, required this.builder, this.selected, this.order, this.radius = 6, this.ring});
   final String label;
   final VoidCallback? onTap;
   final Km2TapBuilder builder;
@@ -81,7 +81,7 @@ class Km2Button extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4 * s),
         decoration: BoxDecoration(
           color: primary ? (hover || pressed ? Color.lerp(ink, paper, .2) : ink) : (hover || pressed ? ink.withValues(alpha: .1) : null),
-          border: primary ? null : Border.all(color: ink), borderRadius: BorderRadius.circular(2),
+          border: primary ? null : Border.all(color: ink), borderRadius: const BorderRadius.all(Km2Radius.control),
         ),
         child: Center(widthFactor: 1, heightFactor: 1, child: T(label, 14, lines: 2, align: TextAlign.center, color: primary ? paper : (danger ? c.danger : ink))),
       ),
@@ -105,7 +105,7 @@ class Km2IconButton extends StatelessWidget {
       label: label, onTap: onTap, order: order, ring: ink,
       builder: (_, hover, pressed) => Container(
         width: d, height: d,
-        decoration: BoxDecoration(color: hover || pressed ? ink.withValues(alpha: .12) : null, borderRadius: BorderRadius.circular(2)),
+        decoration: BoxDecoration(color: hover || pressed ? ink.withValues(alpha: .12) : null, borderRadius: const BorderRadius.all(Km2Radius.control)),
         child: CustomPaint(painter: _GlyphPainter(glyph, onTap == null ? ink.withValues(alpha: .35) : ink)),
       ),
     );

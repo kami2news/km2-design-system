@@ -37,11 +37,11 @@ class Km2TopTabs extends StatelessWidget {
       SizedBox(height: h, child: Center(child: T(title, 14, bold: true, color: c.onField))),
       const SizedBox(width: 24),
       Expanded(child: Align(alignment: Alignment.bottomLeft, child: SizedBox(height: h + 12, width: x(items.length), child: FocusTraversalGroup(child: Semantics(container: true, explicitChildNodes: true, label: '画面の移動', child: Stack(children: [
-        AnimatedPositioned(duration: _dur(context), curve: _curve, left: x(index), width: widths[index], bottom: 0, height: h, child: ColoredBox(color: c.surface)),
+        AnimatedPositioned(duration: _dur(context), curve: _curve, left: x(index), width: widths[index], bottom: 0, height: h, child: DecoratedBox(decoration: BoxDecoration(color: c.surface, borderRadius: const BorderRadius.vertical(top: Km2Radius.tab)))),
         for (var i = 0; i < items.length; i++)
           Positioned(left: x(i), width: widths[i], bottom: 0, height: h, child: Km2Tap(
-            label: items[i].say, selected: i == index, onTap: () => onChanged(i), radius: 0, ring: i == index ? c.ink : c.onField,
-            builder: (_, hover, pressed) => ColoredBox(color: i != index && (hover || pressed) ? c.onField.withValues(alpha: .1) : const Color(0x00000000), child: Center(child: _label(context, items[i], i == index))),
+            label: items[i].say, selected: i == index, onTap: () => onChanged(i), radius: 6, ring: i == index ? c.ink : c.onField,
+            builder: (_, hover, pressed) => DecoratedBox(decoration: BoxDecoration(borderRadius: const BorderRadius.vertical(top: Km2Radius.tab), color: i != index && (hover || pressed) ? c.onField.withValues(alpha: .1) : null), child: Center(child: _label(context, items[i], i == index))),
           )),
       ])))))),
       if (action != null) SizedBox(height: h + 6, child: Center(child: action)),
@@ -62,10 +62,10 @@ class Km2BottomTabs extends StatelessWidget {
     final need = [for (final i in items) km2Width(context, i.label, 14, bold: true) + (i.count > 0 ? 5 * s + km2Width(context, '${i.count}', 12) : 0)].reduce(max) + 8;
     final per = min(n, max(1, w ~/ need)), rows = (n / per).ceil(), cw = w / per, h = max(52.0, 20 * s + 24);
     return FocusTraversalGroup(child: Container(height: h * rows, color: c.field, child: Semantics(container: true, explicitChildNodes: true, label: '画面の移動', child: Stack(children: [
-      AnimatedPositioned(duration: _dur(context), curve: _curve, left: (index % per) * cw, width: cw, top: (index ~/ per) * h, height: h - 8, child: ColoredBox(color: c.surface)),
+      AnimatedPositioned(duration: _dur(context), curve: _curve, left: (index % per) * cw, width: cw, top: (index ~/ per) * h, height: h - 8, child: DecoratedBox(decoration: BoxDecoration(color: c.surface, borderRadius: const BorderRadius.vertical(bottom: Km2Radius.tab)))),
       for (var i = 0; i < n; i++)
         Positioned(left: (i % per) * cw, width: cw, top: (i ~/ per) * h, height: h, child: Km2Tap(
-          label: items[i].say, selected: i == index, onTap: () => onChanged(i), radius: 0, ring: i == index ? c.ink : c.onField,
+          label: items[i].say, selected: i == index, onTap: () => onChanged(i), radius: 6, ring: i == index ? c.ink : c.onField,
           builder: (_, _, _) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Center(child: _label(context, items[i], i == index))),
         )),
     ]))));

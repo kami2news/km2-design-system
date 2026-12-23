@@ -16,7 +16,7 @@ class _Check extends CustomPainter {
   final Km2Colors c;
   @override
   void paint(Canvas canvas, Size s) {
-    final r = RRect.fromRectAndRadius((Offset.zero & s).deflate(.5), const Radius.circular(1));
+    final r = RRect.fromRectAndRadius((Offset.zero & s).deflate(.5), Km2Radius.mark);
     if (!on) { canvas.drawRRect(r, Paint()..color = c.ink..style = PaintingStyle.stroke..strokeWidth = 1); return; }
     canvas.drawRRect(r, Paint()..color = c.ink);
     canvas.drawPath(Path()..addPolygon([Offset(s.width * .24, s.height * .52), Offset(s.width * .43, s.height * .7), Offset(s.width * .77, s.height * .32)], false),
@@ -48,7 +48,9 @@ class Km2Segments extends StatelessWidget {
     final line = BorderSide(color: c.ink);
     final cells = [for (var i = 0; i < labels.length; i++) Container(decoration: BoxDecoration(border: i == 0 ? null : (stack ? Border(top: line) : Border(left: line))), child: cell(i))];
     return Container(
-      decoration: BoxDecoration(border: Border.fromBorderSide(line), borderRadius: BorderRadius.circular(2)), clipBehavior: Clip.antiAlias,
+      // 枠は中身の上に描く（下に描くと、四隅が中身の地で欠ける）
+      decoration: const BoxDecoration(borderRadius: BorderRadius.all(Km2Radius.control)), clipBehavior: Clip.antiAlias, padding: const EdgeInsets.all(1),
+      foregroundDecoration: BoxDecoration(border: Border.fromBorderSide(line), borderRadius: const BorderRadius.all(Km2Radius.control)),
       child: stack ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: cells) : Row(mainAxisSize: MainAxisSize.min, children: cells),
     );
   });
@@ -68,12 +70,16 @@ class _Bar extends CustomPainter {
   final Km2Colors c;
   @override
   void paint(Canvas canvas, Size s) {
-    final h = s.height, w = s.width;
+    final h = s.height, w = s.width, full = v > l ? v : l;
     Rect r(double a, double b) => Rect.fromLTRB(a * w, 0, b * w, h);
+    RRect round(double b) => RRect.fromRectAndRadius(r(0, b).deflate(.5), Km2Radius.item);
+    canvas.save();
+    canvas.clipRRect(round(full));
     canvas.drawRect(r(0, v < l ? v : l), Paint()..color = c.field);
     if (v > l) canvas.drawRect(r(l, v), Paint()..color = c.ink);
-    canvas.drawRect(r(0, l).deflate(.5), Paint()..color = c.ink..style = PaintingStyle.stroke..strokeWidth = 1);
     if (v < l) canvas.drawRect(Rect.fromLTWH(v * w, 0, 1, h), Paint()..color = c.ink);
+    canvas.restore();
+    canvas.drawRRect(round(full), Paint()..color = c.ink..style = PaintingStyle.stroke..strokeWidth = 1);
   }
   @override
   bool shouldRepaint(_Bar o) => o.v != v || o.l != l || o.c.field != c.field || o.c.dark != c.dark;

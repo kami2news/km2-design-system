@@ -27,12 +27,17 @@ enum Km2Hue {
 
   /// 黄や柿は、鮮やかさを同じだけ下げるとベージュに見えるので、少し残す
   final double gain;
-  Color color([Km2Strength s = Km2Strength.medium]) => km2Oklch(lightness, s.chroma * gain, hue);
+  Color color([Km2Strength s = Km2Strength.soft]) => km2Oklch(lightness, s.chroma * gain, hue);
 }
 
-/// 色の強さ（鮮やかさ）
+/// 角の丸み。大きい部品ほど大きくする
+abstract final class Km2Radius {
+  static const tab = Radius.circular(8), control = Radius.circular(6), item = Radius.circular(4), mark = Radius.circular(3);
+}
+
+/// 色の強さ（鮮やかさ）。標準は弱
 enum Km2Strength {
-  soft('弱', .065), medium('中', .09), strong('強', .125);
+  soft('弱', .065), strong('強', .09);
   const Km2Strength(this.label, this.chroma);
   final String label;
   final double chroma;

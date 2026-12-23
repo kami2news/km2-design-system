@@ -26,7 +26,7 @@ class DemoApp extends StatefulWidget {
 
 class _DemoAppState extends State<DemoApp> {
   late Km2Hue hue = widget.hue;
-  Km2Strength strength = Km2Strength.medium;
+  Km2Strength strength = Km2Strength.soft;
   late Scene scene = widget.scene;
   late bool? dark = widget.dark;
   late double? scale = widget.scale;
@@ -143,7 +143,7 @@ class _DemoAppState extends State<DemoApp> {
           SizedBox(width: g, child: Align(alignment: Alignment.bottomRight, child: due.every((x) => x.isEmpty) ? null : Padding(padding: EdgeInsets.only(right: 8 * s, bottom: phone ? 14 : 6), child: T('締切', 12, color: c.ink2)))),
           for (var i = 0; i < n; i++) cell(i, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6), child: Semantics(label: '${data.mdw(days[i])}${days[i] == 0 ? '、今日' : ''}', excludeSemantics: true, header: true, child: Row(children: [
-              Container(padding: EdgeInsets.symmetric(horizontal: days[i] == 0 ? 6 : 0), decoration: days[i] == 0 ? BoxDecoration(color: c.field) : null, child: T('${data.date(days[i]).day}', 14, bold: true, color: days[i] == 0 ? c.onField : c.ink)),
+              Container(padding: EdgeInsets.symmetric(horizontal: days[i] == 0 ? 6 : 0), decoration: days[i] == 0 ? BoxDecoration(color: c.field, borderRadius: const BorderRadius.all(Km2Radius.item)) : null, child: T('${data.date(days[i]).day}', 14, bold: true, color: days[i] == 0 ? c.onField : c.ink)),
               SizedBox(width: 6 * s), Flexible(child: T(data.wday(days[i]), 12, color: c.ink2)),
             ]))),
             for (final d in due[i]) _dueChip(d),
@@ -162,7 +162,7 @@ class _DemoAppState extends State<DemoApp> {
   Widget _dueChip(Due d) => Builder(builder: (context) {
     final c = context.km2, s = context.textScale, on = done.contains(d.id);
     return Km2Tap(
-      label: '締め切り、${data.mdw(d.day)} ${d.time}、${d.title}', selected: on, onTap: () => check(d), radius: 2,
+      label: '締め切り、${data.mdw(d.day)} ${d.time}、${d.title}', selected: on, onTap: () => check(d), radius: 4,
       builder: (_, hover, _) => Container(
         constraints: BoxConstraints(minHeight: context.touch ? 44 : 24), color: hover ? c.sunken : null, padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3), alignment: Alignment.centerLeft,
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -212,7 +212,7 @@ class _DemoAppState extends State<DemoApp> {
       final on = done.contains(d.id), left = d.day == 0 ? '今日' : 'あと ${d.day} 日', near = d.day <= 1 && !on, when = '${data.mdw(d.day)} ${d.time}';
       final title = T(d.title, 14, lines: null, color: on ? c.ink2 : c.ink), rest = T(left, 14, color: near ? c.danger : c.ink2, align: TextAlign.right);
       return Km2Tap(
-        label: '${d.title}、$when まで、$left', selected: on, onTap: () => check(d), radius: 2,
+        label: '${d.title}、$when まで、$left', selected: on, onTap: () => check(d), radius: 4,
         builder: (_, hover, _) => Container(
           constraints: BoxConstraints(minHeight: context.touch ? 48 : 36), padding: const EdgeInsets.symmetric(vertical: 7),
           decoration: BoxDecoration(color: hover ? c.sunken : null, border: Border(bottom: BorderSide(color: c.hair))),
