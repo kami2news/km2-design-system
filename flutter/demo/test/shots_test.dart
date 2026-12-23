@@ -19,6 +19,17 @@ List<String> cut(WidgetTester t) => [
     if (p.didExceedMaxLines || p.size.width + .6 < p.getMinIntrinsicWidth(double.infinity) && !p.softWrap) p.text.toPlainText(),
 ];
 
+Finder tap(String label) => find.byWidgetPredicate((w) => w is Km2Tap && w.label.startsWith(label));
+Future<void> press(WidgetTester t, String label) async { await t.ensureVisible(tap(label).last); await t.pumpAndSettle(); await t.tap(tap(label).last); await t.pumpAndSettle(); }
+
+/// 開いてから操作して撮る場面
+final steps = <String, (DemoApp Function(double, bool), Future<void> Function(WidgetTester))>{
+  'add': ((s, d) => DemoApp(scale: s, dark: d, scene: Scene.many), (t) => press(t, tap('予定を追加').evaluate().isEmpty ? '追加' : '予定を追加')),
+  'add-date': ((s, d) => DemoApp(scale: s, dark: d), (t) async { await press(t, tap('予定を追加').evaluate().isEmpty ? '追加' : '予定を追加'); await press(t, '日付'); }),
+  'add-place': ((s, d) => DemoApp(scale: s, dark: d), (t) async { await press(t, tap('予定を追加').evaluate().isEmpty ? '追加' : '予定を追加'); await press(t, '場所'); await t.ensureVisible(tap('ほか').last); await t.pumpAndSettle(); }),
+  'menu8-open': ((s, d) => DemoApp(scale: s, dark: d, many: true), (t) async { if (tap('ほか').evaluate().isNotEmpty) await press(t, 'ほか'); }),
+};
+
 void main() {
   setUpAll(() async {
     final l = FontLoader('packages/km2/KM2Gothic');
@@ -33,6 +44,19 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  for (final size in sizes) { for (final (scale, dark) in [(1.0, false), (2.0, false), if (size.width == 375 || size.width == 1280) (1.0, true)]) { for (final e in steps.entries) {
+    final id = '${e.key}${dark ? '-dark' : ''}-${size.width.toInt()}-${(scale * 100).toInt()}';
+    testWidgets(id, (t) async {
+      if (size.width == 1280) debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      await open(t, size, e.value.$1(scale, dark));
+      await e.value.$2(t);
+      final c = cut(t);
+      if (c.isNotEmpty) debugPrint('切れた文字 $id: ${c.toSet().join(' / ')}');
+      if (shots) await expectLater(find.byKey(const ValueKey('shot')), matchesGoldenFile('shots/$id.png'));
+      debugDefaultTargetPlatformOverride = null;
+    });
+  } } }
+
   for (final size in sizes) {
     for (final scale in [1.0, 2.0]) {
       for (final (name, app) in [
@@ -40,6 +64,8 @@ void main() {
         ('due', DemoApp(scene: Scene.overlap, scale: scale, dark: false, page: 1)),
         ('spending', DemoApp(scale: scale, dark: false, page: 2)),
         ('settings', DemoApp(scale: scale, dark: false, page: 3)),
+        ('menu8', DemoApp(scale: scale, dark: false, many: true, page: 4)),
+        if (scale == 1) ('week-many-dark', DemoApp(scene: Scene.many, scale: scale, dark: true)),
         if (scale == 1) for (final h in Km2Hue.values.skip(1)) ('hue-${h.name}', DemoApp(hue: h, scale: scale, dark: false)),
         if (scale == 1) ('week-dark', DemoApp(scene: Scene.overlap, scale: scale, dark: true)),
         if (scale == 1) ('week-running', DemoApp(scene: Scene.usual, scale: scale, dark: false, now: 13 + 50 / 60)),

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/widgets.dart';
 import 'package:km2/km2.dart';
+import 'pages.dart';
 
 /// 本棚の様子
 enum ShelfScene {
@@ -17,15 +18,20 @@ enum ShelfScene {
 enum Face { slide, handout, paper, form }
 
 class Doc {
-  const Doc(this.id, this.title, this.folder, this.pages, this.face, this.opened, {this.notes = 0, this.pinned = false});
+  const Doc(this.id, this.title, this.folder, this.pages, this.face, this.opened, {int notes = 0, List<int>? stuck, this.pinned = false}) : _notes = notes, _stuck = stuck;
   final String id, title, folder;
-  final int pages, notes;
+  final int pages, _notes;
+
+  /// 付箋を貼ったページ。試作では、はじめの枚数だけ決めておき、等間隔に置く
+  final List<int>? _stuck;
+  List<int> get marks => _stuck ?? [for (var i = 1; i <= _notes; i++) i * pages ~/ (_notes + 1)];
+  int get notes => _stuck?.length ?? _notes;
   final Face face;
 
   /// 開いた順（大きいほど最近）
   final int opened;
   final bool pinned;
-  Doc copy({String? id, String? title, String? folder, int? opened, bool? pinned}) => Doc(id ?? this.id, title ?? this.title, folder ?? this.folder, pages, face, opened ?? this.opened, notes: notes, pinned: pinned ?? this.pinned);
+  Doc copy({String? id, String? title, String? folder, int? opened, bool? pinned, List<int>? stuck}) => Doc(id ?? this.id, title ?? this.title, folder ?? this.folder, pages, face, opened ?? this.opened, notes: _notes, stuck: stuck ?? _stuck, pinned: pinned ?? this.pinned);
 }
 
 const _docs = [
@@ -59,6 +65,18 @@ class ShelfModel extends ChangeNotifier {
   Timer? _timer;
   static const seconds = 12;
 
+  /// 読んでいる書類とページ。at は、前に読んだ所
+  String? book;
+  int page = 0;
+  final at = <String, int>{};
+  Doc? get reading => docs.where((d) => d.id == book).firstOrNull;
+  void read(Doc d, [int? p]) => go(() { book = d.id; page = p ?? at[d.id] ?? 0; });
+  void turn(int p) { if (p != page) set(() { page = p; at[book!] = p; }); }
+
+  /// 本棚へ戻る。読んでいた本は選んだままにして、どこから来たかが分かるようにする
+  void close() => go(() { selected = book; book = null; mode = _Mode.menu; });
+  void stick() => set(() { final d = reading!, l = [...d.marks]; l.contains(page) ? l.remove(page) : l.add(page); l.sort(); docs = [for (final x in docs) x.id == d.id ? d.copy(stuck: l) : x]; });
+
   Doc? get picked => docs.where((d) => d.id == selected).firstOrNull;
   List<String> get folders => {for (final d in docs) if (d.folder.isNotEmpty) d.folder}.toList();
   List<Doc> get shown => [for (final d in docs) if ((folder == null || d.folder == folder) && d.title.toLowerCase().contains(query.trim().toLowerCase())) d]..sort(byName ? (a, b) => a.title.compareTo(b.title) : (a, b) => b.opened.compareTo(a.opened));
@@ -67,7 +85,7 @@ class ShelfModel extends ChangeNotifier {
   void go(VoidCallback f) => set(() { message = null; undo = null; error = null; f(); });
   void change(List<Doc> to, String text) => set(() { undo = docs; docs = to; message = text; error = null; mode = _Mode.menu; });
 
-  void show(ShelfScene s) => go(() { scene = s; docs = s == ShelfScene.empty ? const [] : _docs; query = ''; folder = null; selected = null; confirm = null; stop(quiet: true); });
+  void show(ShelfScene s) => go(() { scene = s; docs = s == ShelfScene.empty ? const [] : _docs; query = ''; folder = null; selected = null; confirm = null; book = null; at.clear(); stop(quiet: true); });
   void select(String id) => go(() { selected = selected == id ? null : id; mode = _Mode.menu; });
   void put(Doc d, String text) => change([for (final x in docs) x.id == d.id ? d : x], text);
 
@@ -113,7 +131,7 @@ Widget? shelfStrip(ShelfModel m) => switch (m.scene) {
 };
 
 /// 選んだ本の操作欄
-Widget? shelfPanel(ShelfModel m) {
+Km2Panel? shelfPanel(ShelfModel m) {
   final d = m.picked;
   if (d == null && m.message == null) return null;
   final close = Km2Button('キャンセル', onTap: () => m.set(() { m.mode = _Mode.menu; m.error = null; }));
@@ -126,7 +144,7 @@ Widget? shelfPanel(ShelfModel m) {
     onClose: m.mode == _Mode.menu || d == null ? () => m.go(() => m.selected = null) : null,
     children: d == null ? const [] : switch (m.mode) {
       _Mode.menu => [
-        Km2Button('開く', primary: true, onTap: () => m.go(() => m.message = '試作なので、中のページは開きません。')),
+        Km2Button((m.at[d.id] ?? 0) > 0 ? '続きから開く（${m.at[d.id]! + 1}\u00A0ページ）' : '開く', primary: true, onTap: () => m.read(d)),
         Km2Button(d.pinned ? 'ピン留めを外す' : 'ピン留め', onTap: () => m.put(d.copy(pinned: !d.pinned), d.pinned ? 'ピン留めを外しました。' : 'いちばん上の棚に置きました。')),
         Km2Button('名前を変える', onTap: () => to(_Mode.name, d.title)), Km2Button('フォルダーに入れる', onTap: () => to(_Mode.folder)), Km2Button('写しを作る', onTap: m.copyDoc),
         Km2Button('削除', danger: true, onTap: () => m.go(() => m.confirm = d)),
@@ -138,7 +156,7 @@ Widget? shelfPanel(ShelfModel m) {
   );
 }
 
-Widget? shelfDialog(ShelfModel m) => m.confirm == null ? null : Km2Dialog(
+Km2Dialog? shelfDialog(ShelfModel m) => m.confirm == null ? null : Km2Dialog(
   title: '「${m.confirm!.title}」を削除しますか', body: '${m.confirm!.pages}\u00A0ページと、書き込み・付箋が消えます。元に戻せません。', action: '削除',
   onAction: m.remove, onCancel: () => m.set(() => m.confirm = null),
 );
@@ -268,7 +286,7 @@ class _Cover extends CustomPainter {
     canvas.drawRect(paper, Paint()..color = Km2Colors.white);
     canvas.save();
     canvas.clipRect(paper);
-    page == 0 ? _front(canvas, w, h, ink, gray) : _inside(canvas, w, h, gray);
+    page == 0 ? _front(canvas, w, h, ink, gray) : paintPage(canvas, Size(w, h), d, page);
     canvas.restore();
     final frame = c.dark ? c.ink : Km2Colors.black;
     canvas.drawRect((Offset.zero & s).deflate(line / 2), Paint()..color = frame..style = PaintingStyle.stroke..strokeWidth = line);
@@ -305,13 +323,6 @@ class _Cover extends CustomPainter {
         for (var i = 0; i < 6; i++) { canvas.drawRect(Rect.fromLTWH(m, h * .34 + i * h * .095, w - m * 2, h * .095), Paint()..color = gray.color..style = PaintingStyle.stroke); }
         canvas.drawRect(Rect.fromLTWH(m + w * .22, h * .34, 1, h * .57), gray);
     }
-  }
-
-  void _inside(Canvas canvas, double w, double h, Paint gray) {
-    final m = w * .1, k = page % 4;
-    if (k == 1) { canvas.drawRect(Rect.fromLTWH(m, m, w - m * 2, h * .34), Paint()..color = gray.color..style = PaintingStyle.stroke); _lines(canvas, gray, m, h * .34 + m * 2, w - m * 2, h - m * 1.6, page); }
-    else { canvas.drawRect(Rect.fromLTWH(m, m, w * (.3 + k * .1), 3), Paint()..color = const Color(0xFF6E6E6E)); _lines(canvas, gray, m, m + 12, w - m * 2, k == 2 ? h * .62 : h - m * 1.6, page); }
-    _text(canvas, '${page + 1}', Offset(m, h - m * 1.35), max(6, w * .07), w - m * 2, align: TextAlign.center);
   }
 
   @override

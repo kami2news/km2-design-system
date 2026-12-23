@@ -2,12 +2,18 @@ import 'package:km2/km2.dart';
 
 /// 試す場面。崩れやすい日を最初から選べるようにしておく
 enum Scene {
-  usual('いつもの週'), overlap('予定が重なる日'), short('短い予定の日'), free('予定のない週');
+  usual('いつもの週'), overlap('予定が重なる日'), short('短い予定の日'), many('分類が 5 つの週'), free('予定のない週');
   const Scene(this.label);
   final String label;
 }
 
-const _s = Km2Category.study, _w = Km2Category.work, _o = Km2Category.other;
+/// 分類は、使う順に 色・白抜き・黒・濃いめ・薄め を割り当てる
+const _s = Km2Category('授業', Km2Fill.field), _w = Km2Category('バイト', Km2Fill.outline), _o = Km2Category('そのほか', Km2Fill.ink), _c = Km2Category('サークル', Km2Fill.deep), _j = Km2Category('自習', Km2Fill.pale);
+const other = _o;
+List<Km2Category> categories(Scene s) => [_s, _w, _o, if (s == Scene.many) ...[_c, _j]];
+
+/// 場所の候補。よく使う順
+const places = ['W5-201', 'W2-101', 'W3-302', '実験棟 2F', '図書館', '学生会館', '3 号館', '実験棟 1F', 'W1-105', 'W4-204', '情報処理室', '講堂', '体育館', '食堂'];
 
 /// 今日は 2026/12/2（水）。day は今日を 0 とした日数
 final base = DateTime(2026, 12, 2);
@@ -28,7 +34,7 @@ List<Km2Event> events(Scene s) => [
   if (s != Scene.free) for (var d = -9; d <= 18; d++) for (final (wd, t, a, b, k, p) in _weekly)
     if (date(d).weekday - 1 == wd) Km2Event('$d-$a', t, d, a, b, k, place: p),
   if (s != Scene.free) ...[
-    const Km2Event('x1', 'ゼミの面談', -1, 15, 16, _o, place: '3 号館'), const Km2Event('x2', '図書館の返却', 2, 14, 14.5, _o), const Km2Event('x3', 'サークル 打ち合わせ', 2, 16.5, 18, _o, place: '学生会館'),
+    const Km2Event('x1', 'ゼミの面談', -1, 15, 16, _o, place: '3 号館'), const Km2Event('x2', '図書館の返却', 2, 14, 14.5, _o), Km2Event('x3', 'サークル 打ち合わせ', 2, 16.5, 18, s == Scene.many ? _c : _o, place: '学生会館'),
     for (final d in [-7, 7, 14]) Km2Event('w$d', '統計演習', d, 13, 14.5, _s, place: 'W2-101'),
   ],
   ...switch (s) {
@@ -43,6 +49,11 @@ List<Km2Event> events(Scene s) => [
       Km2Event('i', 'ゼミの連絡', 0, 12.5, 13, _o), Km2Event('j', '荷物の受け取り', 0, 13, 13.25, _o),
       Km2Event('k', '地球化学 小テスト', 0, 13 + 20 / 60, 14 + 10 / 60, _s, place: 'W2-101'), Km2Event('l', '統計演習', 0, 14 + 20 / 60, 15 + 10 / 60, _s, place: 'W2-101'),
       Km2Event('m', '面談', 0, 15.5, 16, _o, place: '3 号館'), Km2Event('b', 'アルバイト', 0, 17.5, 21.5, _w),
+    ],
+    Scene.many => const [
+      Km2Event('a', '統計演習', 0, 13, 14.5, _s, place: 'W2-101'), Km2Event('b', 'アルバイト', 0, 17.5, 21.5, _w), Km2Event('q1', '統計の復習', 0, 15, 17, _j, place: '図書館'),
+      Km2Event('q2', '英語の予習', -2, 15, 17.5, _j, place: '図書館'), Km2Event('q3', '会計の引き継ぎ', -1, 13, 14.5, _c, place: '学生会館'), Km2Event('q4', '実験のまとめ', 1, 17, 20, _j),
+      Km2Event('q5', '練習', 4, 13, 17, _c, place: '体育館'), Km2Event('q6', '電話の問い合わせ', 1, 11.5, 12, _o), Km2Event('q7', 'レポート', 4, 9, 12, _j),
     ],
     Scene.free => const [],
   },

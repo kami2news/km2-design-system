@@ -102,7 +102,7 @@ class Km2WeekGrid extends StatelessWidget {
       final list = [for (final e in events) if (e.day == days[d]) e];
       for (final t in _place(list, max(1, cw ~/ (46 * s)))) {
         final w = (cw - 3) / t.cols, r = Rect.fromLTRB(g + d * cw + 1 + t.col * w, y(t.start), g + d * cw + 1 + (t.col + 1) * w - (t.col == t.cols - 1 ? 0 : 1), y(t.end));
-        final e = t.events.first, sel = t.events.any((x) => x.id == selected), kind = t.more ? Km2Fill.outline : e.category.fill, past = days[d] < 0 || (days[d] == 0 && t.end <= now);
+        final e = t.events.first, sel = t.events.any((x) => x.id == selected), look = c.paint(t.more ? Km2Fill.outline : e.category.fill), heavy = !t.more && (e.category.fill == Km2Fill.ink || e.category.fill == Km2Fill.deep), past = days[d] < 0 || (days[d] == 0 && t.end <= now);
         if (sel) picked = r;
         tiles.add(AnimatedPositioned(
           key: ValueKey(t.more ? 'more$d-${t.start}' : e.id), duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 160), curve: const Cubic(.33, 0, .1, 1),
@@ -112,8 +112,8 @@ class Km2WeekGrid extends StatelessWidget {
             order: days[d] * 24 + t.start, selected: t.more ? null : (sel ? true : null),
             onTap: t.more ? (onMore == null ? null : () => onMore!(t.events)) : (onSelect == null ? null : () => onSelect!(e)),
             builder: (_, hover, _) => Padding(padding: const EdgeInsets.only(bottom: 1), child: _Tile(title: t.more ? 'ほか ${t.events.length} 件' : e.title, start: km2Time(t.start), end: km2Time(t.end), place: t.more ? '' : e.place,
-              fill: past || t.more ? c.sunken : switch (kind) { Km2Fill.field => c.field, Km2Fill.ink => c.block, _ => c.surface }, ink: past ? c.ink2 : switch (kind) { Km2Fill.field => c.onField, Km2Fill.ink => c.surface, _ => c.ink },
-              border: !past && kind == Km2Fill.outline ? c.ink : null, outline: sel || hover ? (kind == Km2Fill.ink && !past ? c.field : c.ink) : null, thick: sel ? 3 : 1)),
+              fill: past || t.more ? c.sunken : look.face, ink: past ? c.ink2 : look.text,
+              border: past ? null : look.border, outline: sel || hover ? (heavy && !past ? c.field : c.ink) : null, thick: sel ? 3 : 1)),
           ),
         ));
       }

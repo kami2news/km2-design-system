@@ -2,19 +2,29 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 
 /// KM2 の色。黒と、アプリごとの 1 色（field）だけで組む。
-/// field は明るい色を広い面で使い、上の文字はいつも黒（onField）にする。操作は黒で示す
+/// field は明るい色を広い面で使い、上の文字はいつも黒（onField）にする。操作は黒で示す。
+/// deep と pale は同じ色相の濃いめと薄め。分類が 4 つ以上のときの塗り分けにだけ使う
 class Km2Colors {
-  const Km2Colors({required this.dark, required this.field, required this.surface, required this.sunken, required this.ink, required this.ink2, required this.line, required this.hair, required this.danger});
+  const Km2Colors({required this.dark, required this.field, required this.deep, required this.pale, required this.surface, required this.sunken, required this.ink, required this.ink2, required this.line, required this.hair, required this.danger});
   final bool dark;
-  final Color field, surface, sunken, ink, ink2, line, hair, danger;
+  final Color field, deep, pale, surface, sunken, ink, ink2, line, hair, danger;
   Color get onField => black;
 
   /// 黒で塗る予定の面。文字の黒より少し弱める
-  Color get block => dark ? const Color(0xFFD6D6D6) : const Color(0xFF424242);
+  Color get block => dark ? const Color(0xFFF0F0F0) : const Color(0xFF424242);
   static const black = Color(0xFF161616), white = Color(0xFFFFFFFF);
 
-  static Km2Colors light(Color field) => Km2Colors(dark: false, field: field, surface: white, sunken: const Color(0xFFEBEBEB), ink: black, ink2: const Color(0xFF595959), line: const Color(0xFFBDBDBD), hair: const Color(0xFFE2E2E2), danger: const Color(0xFFC01425));
-  static Km2Colors night(Color field) => Km2Colors(dark: true, field: field, surface: const Color(0xFF1C1C1C), sunken: const Color(0xFF303030), ink: const Color(0xFFF5F5F5), ink2: const Color(0xFFB8B8B8), line: const Color(0xFF5E5E5E), hair: const Color(0xFF343434), danger: const Color(0xFFFF8F8F));
+  static Km2Colors light(Km2Hue hue, [Km2Strength strength = Km2Strength.soft]) => Km2Colors(dark: false, field: hue.color(strength), deep: hue.deep, pale: hue.pale, surface: white, sunken: const Color(0xFFEBEBEB), ink: black, ink2: const Color(0xFF595959), line: const Color(0xFFBDBDBD), hair: const Color(0xFFE2E2E2), danger: const Color(0xFFC01425));
+  static Km2Colors night(Km2Hue hue, [Km2Strength strength = Km2Strength.soft]) => Km2Colors(dark: true, field: hue.color(strength), deep: hue.deep, pale: hue.night, surface: const Color(0xFF1C1C1C), sunken: const Color(0xFF303030), ink: const Color(0xFFF5F5F5), ink2: const Color(0xFFB8B8B8), line: const Color(0xFF5E5E5E), hair: const Color(0xFF343434), danger: const Color(0xFFFF8F8F));
+
+  /// 塗り方ごとの、面・文字・枠の色
+  ({Color face, Color text, Color? border}) paint(Km2Fill f) => switch (f) {
+    Km2Fill.field => (face: field, text: onField, border: null),
+    Km2Fill.outline => (face: surface, text: ink, border: ink),
+    Km2Fill.ink => (face: block, text: surface, border: null),
+    Km2Fill.deep => (face: deep, text: white, border: null),
+    Km2Fill.pale => (face: pale, text: ink, border: null),
+  };
 }
 
 /// アプリの色。色相だけを選び、明るさと鮮やかさは決まりでそろえる（OKLCH）。
@@ -28,6 +38,11 @@ enum Km2Hue {
   /// 黄や柿は、鮮やかさを同じだけ下げるとベージュに見えるので、少し残す
   final double gain;
   Color color([Km2Strength s = Km2Strength.soft]) => km2Oklch(lightness, s.chroma * gain, hue);
+
+  /// 濃いめ（文字は白）・薄め（文字は黒）・ダークでの薄め（文字は白）
+  Color get deep => km2Oklch(.45, .075 * gain, hue);
+  Color get pale => km2Oklch(.925, .042 * gain, hue);
+  Color get night => km2Oklch(.35, .045 * gain, hue);
 }
 
 /// 角の丸み。大きい部品ほど大きくする
@@ -53,21 +68,27 @@ Color km2Oklch(double l, double c, double h) {
 
 /// 色と、指で押す画面かどうかを下に渡す
 class Km2Theme extends InheritedWidget {
-  const Km2Theme({super.key, required this.colors, required this.touch, this.phone = false, required super.child});
+  const Km2Theme({super.key, required this.colors, required this.touch, this.phone = false, this.focus = false, required super.child});
   final Km2Colors colors;
   final bool touch;
 
   /// せまい画面（メニューが下に来る）かどうか
   final bool phone;
+
+  /// 1 つの仕事に集中する画面（メニューを隠している）かどうか
+  final bool focus;
   static Km2Theme of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<Km2Theme>()!;
   @override
-  bool updateShouldNotify(Km2Theme o) => o.colors.field != colors.field || o.colors.dark != colors.dark || o.touch != touch || o.phone != phone;
+  bool updateShouldNotify(Km2Theme o) => o.colors.field != colors.field || o.colors.dark != colors.dark || o.touch != touch || o.phone != phone || o.focus != focus;
 }
 
 extension Km2Context on BuildContext {
   Km2Colors get km2 => Km2Theme.of(this).colors;
   bool get touch => Km2Theme.of(this).touch;
   bool get phone => Km2Theme.of(this).phone;
+
+  /// Km2PageBar が色の面の上に来るかどうか（スマホと、集中する画面）
+  bool get band => phone || Km2Theme.of(this).focus;
 
   /// 文字の拡大率（1〜2）。寸法を文字に合わせて広げるのに使う
   double get textScale => (MediaQuery.textScalerOf(this).scale(14) / 14).clamp(1.0, 2.0);
@@ -109,15 +130,13 @@ class T extends StatelessWidget {
       overflow: lines == null ? null : TextOverflow.ellipsis, style: km2Text(size, color ?? context.km2.ink, bold: bold));
 }
 
-/// 分類の塗り方。色相ではなく、色・黒・白抜きで分ける（色の見え方が違っても分かる）。
-/// 黒は強いので、長い時間を占める分類には使わない
-enum Km2Fill { field, ink, outline }
+/// 分類の塗り方。色相ではなく、明るさの違う 5 段で分ける（色の見え方が違っても、白黒で印刷しても分かる）。
+/// 上から順に使う。3 つまでは色・白抜き・黒で足り、4 つめと 5 つめに濃いめと薄めを足す。6 つ以上には分けない。
+/// 黒と濃いめは強いので、長い時間を占める分類には使わない
+enum Km2Fill { field, outline, ink, deep, pale }
 
 class Km2Category {
   const Km2Category(this.name, this.fill);
   final String name;
   final Km2Fill fill;
-  static const study = Km2Category('授業', Km2Fill.field);
-  static const work = Km2Category('バイト', Km2Fill.outline);
-  static const other = Km2Category('そのほか', Km2Fill.ink);
 }

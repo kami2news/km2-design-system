@@ -2,6 +2,9 @@ import 'dart:math';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:km2/km2.dart';
+import 'edit.dart';
+import 'marks.dart';
+import 'reader.dart';
 import 'scenes.dart' as data;
 import 'scenes.dart' show Scene, Due;
 import 'shelf.dart';
@@ -9,19 +12,20 @@ import 'shelf.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SemanticsBinding.instance.ensureSemantics(); // 読み上げを最初から使えるようにする
-  runApp(const DemoApp(app: App.pdf));
+  runApp(const DemoApp());
 }
 
 /// 同じ KM2 で組んだ 2 つのアプリ。色と主役の画面だけが違う
 enum App {
-  schedule('スケジュール', Km2Hue.green), pdf('ぱらぱらPDF', Km2Hue.persimmon);
-  const App(this.label, this.hue);
+  schedule('スケジュール', Km2Hue.green, scheduleMark), pdf('ぱらぱらPDF', Km2Hue.persimmon, pdfMark);
+  const App(this.label, this.hue, this.mark);
   final String label;
   final Km2Hue hue;
+  final void Function(Canvas) mark;
 }
 
 class DemoApp extends StatefulWidget {
-  const DemoApp({super.key, this.app = App.schedule, this.hue, this.shelf = ShelfScene.usual, this.scene = Scene.usual, this.dark, this.scale, this.page = 0, this.now = 12 + 5 / 60});
+  const DemoApp({super.key, this.app = App.schedule, this.hue, this.shelf = ShelfScene.usual, this.scene = Scene.usual, this.dark, this.scale, this.page = 0, this.now = 12 + 5 / 60, this.many = false});
   final App app;
   final Km2Hue? hue;
   final ShelfScene shelf;
@@ -30,6 +34,9 @@ class DemoApp extends StatefulWidget {
   final double? scale;
   final int page;
   final double now;
+
+  /// メニューを 8 つにして試す
+  final bool many;
   @override
   State<DemoApp> createState() => _DemoAppState();
 }
@@ -49,7 +56,11 @@ class _DemoAppState extends State<DemoApp> {
   final done = <String>{};
   int first = 0; // 日を並べるときの左端（1 週間が入るときは、その週の月曜から）
   String? selected, message;
-  List<Km2Event>? more, undo;
+  List<Km2Event>? more;
+  VoidCallback? undo;
+  Draft? draft;
+  late bool many = widget.many;
+  (int, int) view = (0, 7); // 予定表に出ている日（左端と日数）
   final scroll = ScrollController();
   bool placed = false;
 
@@ -58,26 +69,46 @@ class _DemoAppState extends State<DemoApp> {
 
   List<Due> get open => [for (final d in data.dues(scene)) if (!done.contains(d.id)) d];
   void go(VoidCallback f) => setState(() { message = null; undo = null; more = null; f(); });
-  void change(List<Km2Event> to, String text) => setState(() { undo = events; events = to; message = text; more = null; });
+  void change(List<Km2Event> to, String text) { final before = events; setState(() { undo = () => events = before; events = to; message = text; more = null; }); }
   void check(Due d) => setState(() => done.contains(d.id) ? done.remove(d.id) : done.add(d.id));
 
-  void addAt(int day, double a) {
-    final start = min(a, 21.0), id = 'n${DateTime.now().microsecondsSinceEpoch}';
-    change([...events, Km2Event(id, '新しい予定', day, start, start + 1, Km2Category.other)], '${data.mdw(day)} ${km2Time(start)} に「新しい予定」を入れました。');
-    selected = id;
+  /// 空いている所を押したとき。入力の途中なら、その予定をそこへ動かす
+  void addAt(int day, double a) { final t = min(a, 21.0); draft == null ? write(Draft.add(day, t)) : setState(() => draft!.moveTo(day, t)); }
+
+  void write(Draft d) => go(() {
+    draft = d; selected = null;
+    if (view.$2 == 7 || d.day < view.$1 || d.day >= view.$1 + view.$2) first = d.day; // 横に開いて日数が減っても、その日が見えるようにする
+  });
+
+  /// 入力した中身を変える。日付が予定表の外に出たら、予定表もその日へ動かす
+  void edit(VoidCallback f) => setState(() { f(); final d = draft!.day; if (d < view.$1 || d >= view.$1 + view.$2) first = d; });
+
+  void save() {
+    final d = draft!;
+    if (d.title.trim().isEmpty) return setState(() => d.error = '題名を入れてください。');
+    if (d.late || d.unread.isNotEmpty) return; // 直す所は、欄の下に出ている
+    final id = d.id ?? 'n${DateTime.now().microsecondsSinceEpoch}', when = '${data.mdw(d.day)} ${km2Time(d.start)}〜${km2Time(d.end)}';
+    change([for (final e in events) if (e.id != d.id) e, d.event(id)], d.id == null ? '$when に「${d.name}」を入れました。' : '「${d.name}」を保存しました。');
+    setState(() { draft = null; selected = id; });
   }
 
-  /// 今日の、いまより後で最初に 1 時間空いている所に入れる
+  /// 閉じる。書きかけでも確認はせず、元に戻せるようにする
+  void leave() {
+    final d = draft!;
+    go(() { draft = null; selected = d.id; if (d.touched) { message = '入力を閉じました。予定は変わっていません。'; undo = () { draft = d; selected = null; }; } });
+  }
+
+  /// いまより後で最初に 1 時間空いている所（9 時から 22 時まで）を入れておく
   void addFirst() {
-    var t = (now * 2).ceil() / 2;
-    for (final e in [for (final e in events) if (e.day == 0) e]..sort((a, b) => a.start.compareTo(b.start))) {
-      if (e.end <= t) continue;
-      if (e.start - t >= 1) break;
-      t = (e.end * 2).ceil() / 2;
+    for (var day = 0; ; day++) {
+      var t = day == 0 ? max(9.0, (now * 2).ceil() / 2) : 9.0;
+      for (final e in [for (final e in events) if (e.day == day) e]..sort((a, b) => a.start.compareTo(b.start))) {
+        if (e.end <= t) continue;
+        if (e.start - t >= 1) break;
+        t = (e.end * 2).ceil() / 2;
+      }
+      if (t + 1 <= 22) return write(Draft.add(day, t));
     }
-    if (t + 1 > 22) { setState(() => message = '今日はもう 1 時間の空きがありません。'); return; }
-    first = 0;
-    addAt(0, t);
   }
 
   void shift(double d) {
@@ -97,30 +128,42 @@ class _DemoAppState extends State<DemoApp> {
     title: 'KM2 試作', color: hue.color(strength), debugShowCheckedModeBanner: false,
     builder: (context, _) {
       final mq = MediaQuery.of(context);
-      final c = (dark ?? mq.platformBrightness == Brightness.dark) ? Km2Colors.night(hue.color(strength)) : Km2Colors.light(hue.color(strength));
-      final settings = page == (app == App.pdf ? 1 : 3);
+      final c = (dark ?? mq.platformBrightness == Brightness.dark) ? Km2Colors.night(hue, strength) : Km2Colors.light(hue, strength);
+      final tabs = [const Km2TabItem('予定'), Km2TabItem('締め切り', count: open.length), const Km2TabItem('支出'), if (many) for (final x in extra) Km2TabItem(x), const Km2TabItem('設定')], reading = shelf.reading;
+      final settings = page == (app == App.pdf ? 1 : tabs.length - 1);
       return MediaQuery(
         data: mq.copyWith(textScaler: scale == null ? mq.textScaler : TextScaler.linear(scale!)),
         child: Overlay.wrap(child: switch (app) {
           App.schedule => Km2Shell(
-            colors: c, title: app.label, tabs: [const Km2TabItem('予定'), Km2TabItem('締め切り', count: open.length), const Km2TabItem('支出'), const Km2TabItem('設定')], index: page, onTab: (i) => go(() => page = i),
-            action: page == 0 ? '予定を追加' : null, onAction: addFirst, panel: page == 0 ? _panel() : null,
-            body: (context) => switch (page) { 0 => _week(context.phone), 1 => _dues(context.phone), 2 => _spending(context.phone), _ => _settings(context.phone) },
+            colors: c, title: app.label, tabs: tabs, index: page, onTab: (i) => go(() => page = i),
+            action: page == 0 && draft == null ? '予定を追加' : null, onAction: addFirst, panel: page == 0 && draft == null ? _panel() : null,
+            side: page != 0 || draft == null ? null : editor(draft!, events, data.categories(scene), set: edit, onSave: save, onClose: leave),
+            onBack: page == 0 ? null : () => go(() => page = 0),
+            body: (context) => settings ? _settings(context.phone) : switch (page) { 0 => _week(context.phone), 1 => _dues(context.phone), 2 => _spending(context.phone), _ => _blank(context.phone, extra[page - 3]) },
           ),
           App.pdf => Km2Shell(
             colors: c, title: app.label, tabs: const [Km2TabItem('本棚'), Km2TabItem('設定')], index: page, onTab: (i) => shelf.go(() { page = i; shelf.selected = null; }),
-            action: settings ? null : shelfAction(shelf), onAction: shelf.open, strip: settings ? null : shelfStrip(shelf), panel: settings ? null : shelfPanel(shelf), dialog: shelfDialog(shelf),
-            body: (context) => settings ? _settings(context.phone) : ShelfPage(shelf),
+            action: settings ? null : shelfAction(shelf), onAction: shelf.open, strip: settings || reading != null ? null : shelfStrip(shelf), panel: settings || reading != null ? null : shelfPanel(shelf), dialog: shelfDialog(shelf),
+            focus: reading != null, onBack: reading != null ? shelf.close : (settings ? () => shelf.go(() => page = 0) : null),
+            body: (context) => settings ? _settings(context.phone) : (reading != null ? ReaderPage(shelf) : ShelfPage(shelf)),
           ),
         }),
       );
     },
   );
 
+  static const extra = ['授業', '成績', '持ち物', '連絡先'];
+  Widget _blank(bool phone, String name) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    Km2PageBar(name),
+    _scroll(phone, 560, [const SizedBox(height: 16), Km2Empty(title: '「$name」はこの試作にはありません', body: 'メニューが 6 つ以上のときの動きを試すための項目です。', actions: [Km2Button('予定に戻る', onTap: () => go(() => page = 0))])]),
+  ]);
+
   Widget _week(bool phone) => LayoutBuilder(builder: (context, box) {
     final c = context.km2, s = context.textScale, g = Km2WeekGrid.gutter(s), n = Km2WeekGrid.fit(box.maxWidth, s);
     final monday = first - (data.date(first).weekday - 1), start = n == 7 ? monday : first;
-    final days = [for (var i = 0; i < n; i++) start + i], shown = [for (final e in events) if (days.contains(e.day)) e];
+    final all = draft == null ? events : [for (final e in events) if (e.id != draft!.id) e, draft!.event(Draft.mark)], kinds = data.categories(scene);
+    final days = [for (var i = 0; i < n; i++) start + i], shown = [for (final e in all) if (days.contains(e.day)) e];
+    view = (start, n);
     final hh = km2HourHeight(shown, touch: context.touch, base: context.touch ? 44 : ((MediaQuery.sizeOf(context).height - 190) / 14 / s).clamp(40, 60), textScale: s);
     if (!placed) {
       placed = true;
@@ -141,7 +184,9 @@ class _DemoAppState extends State<DemoApp> {
           Km2IconButton(Km2Glyph.right, label: n == 7 ? '次の週' : '次の $n 日', onField: phone, onTap: start + n > 18 ? null : () => move(n)),
         ]),
         if (!days.contains(0)) Km2Button('今日', onField: phone, onTap: () => go(() { first = 0; selected = null; })),
+        if (!phone && kinds.length > 3) Padding(padding: const EdgeInsets.only(left: 12), child: Km2Legend(kinds)),
       ]),
+      if (phone && kinds.length > 3) Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 4), child: Km2Legend(kinds)),
       Container(
         decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.ink))),
         child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -157,8 +202,8 @@ class _DemoAppState extends State<DemoApp> {
         ])),
       ),
       Expanded(child: SingleChildScrollView(controller: scroll, child: Km2WeekGrid(
-        days: days, events: events, now: now, hourHeight: hh, selected: selected,
-        onSelect: (e) => go(() => selected = selected == e.id ? null : e.id), onMore: (l) => go(() { selected = null; more = l; }), onAdd: addAt,
+        days: days, events: all, now: now, hourHeight: hh, selected: draft == null ? selected : Draft.mark,
+        onSelect: draft != null ? null : (e) => go(() => selected = selected == e.id ? null : e.id), onMore: (l) => go(() { selected = null; more = l; }), onAdd: addAt,
       ))),
     ]);
   });
@@ -177,15 +222,15 @@ class _DemoAppState extends State<DemoApp> {
     );
   });
 
-  Widget? _panel() {
+  Km2Panel? _panel() {
     final e = events.where((x) => x.id == selected).firstOrNull;
     if (e == null && more == null && message == null) return null;
     return Km2Panel(
-      message: message, onUndo: undo == null ? null : () => setState(() { events = undo!; undo = null; message = null; }),
+      message: message, onUndo: undo == null ? null : () => setState(() { final f = undo!; undo = null; message = null; f(); }),
       title: e?.title, note: e == null ? null : '${data.mdw(e.day)} ${km2Time(e.start)}〜${km2Time(e.end)}　${e.category.name}${e.place.isEmpty ? '' : '　${e.place}'}',
       onClose: () => go(() => selected = null),
       children: [
-        if (e != null) ...[Km2Button('−30\u00A0分', onTap: () => shift(-.5)), Km2Button('＋30\u00A0分', onTap: () => shift(.5)), Km2Button('削除', danger: true, onTap: remove)],
+        if (e != null) ...[Km2Button('−30\u00A0分', onTap: () => shift(-.5)), Km2Button('＋30\u00A0分', onTap: () => shift(.5)), Km2Button('編集', onTap: () => write(Draft.edit(e))), Km2Button('削除', danger: true, onTap: remove)],
         if (more != null) for (final x in more!) Km2Button('${km2Time(x.start)}〜${km2Time(x.end)}　${x.title}', onTap: () => go(() => selected = x.id)),
       ],
     );
@@ -284,9 +329,10 @@ class _DemoAppState extends State<DemoApp> {
         row('文字の大きさ', null, Km2Segments(labels: const ['端末に合わせる', '100%', '150%', '200%'], index: sizes.indexOf(scale), onChanged: (i) => go(() { scale = sizes[i]; placed = false; }))),
         _group('試作の中身'),
         Container(height: 1, color: c.ink),
-        row('試すアプリ', '同じ KM2 で、色と主役の画面だけが違う', Km2Segments(labels: [for (final a in App.values) a.label], index: app.index, onChanged: (i) => go(() { app = App.values[i]; page = 0; placed = false; }))),
+        row('試すアプリ', '同じ KM2 で、色と主役の画面だけが違う', Km2Segments(labels: [for (final a in App.values) a.label], marks: [for (final a in App.values) Km2AppMark(a.mark, field: hues[a]!.color(strength), size: 20 * s)], index: app.index, onChanged: (i) => go(() { app = App.values[i]; page = 0; placed = false; draft = null; }))),
         if (app == App.pdf) row('本棚の様子', '変更はページを閉じると消える', Km2Segments(labels: [for (final x in ShelfScene.values) x.label], index: shelf.scene.index, onChanged: (i) { shelf.show(ShelfScene.values[i]); go(() => page = 0); })),
-        if (app == App.schedule) ...[row('予定の場面', '変更はページを閉じると消える', Km2Segments(labels: [for (final x in Scene.values) x.label], index: scene.index, onChanged: (i) => go(() { scene = Scene.values[i]; events = data.events(scene); selected = null; first = 0; done.clear(); placed = false; }))),
+        if (app == App.schedule) ...[row('メニューの数', '6 つ以上は「ほか」にまとめる', Km2Segments(labels: const ['4\u00A0つ', '8\u00A0つ'], index: many ? 1 : 0, onChanged: (i) => go(() { many = i == 1; page = many ? 7 : 3; }))),
+        row('予定の場面', '変更はページを閉じると消える', Km2Segments(labels: [for (final x in Scene.values) x.label], index: scene.index, onChanged: (i) => go(() { scene = Scene.values[i]; events = data.events(scene); selected = null; draft = null; first = 0; done.clear(); placed = false; }))),
         row('いまの時刻', null, Wrap(spacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [Km2Button('−30\u00A0分', onTap: () => time(-.5)), T(km2Time(now), 14, bold: true), Km2Button('＋30\u00A0分', onTap: () => time(.5))]))],
       ]),
     ]);

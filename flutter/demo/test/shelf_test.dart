@@ -35,6 +35,9 @@ void main() {
     'delete': (ShelfScene.usual, (t) async { await press(t, '地球化学実験'); await press(t, '削除'); }),
     'work': (ShelfScene.usual, (t) async { await t.tap(tap('PDF を開く').first); await t.pump(const Duration(seconds: 5)); }),
     'none': (ShelfScene.usual, (t) async { await t.enterText(find.byType(EditableText).first, '物理'); await t.pumpAndSettle(); }),
+    'read': (ShelfScene.usual, (t) async { await press(t, '気象学'); await press(t, '開く'); await press(t, '次のページ'); await press(t, '次のページ'); }),
+    'read-book': (ShelfScene.usual, (t) async { await press(t, '地球化学実験'); await press(t, '開く'); for (var i = 0; i < 4; i++) { await press(t, '次のページ'); } }),
+    'read-paper': (ShelfScene.usual, (t) async { await press(t, '湖の氷'); await press(t, '開く'); }),
     'settings': (ShelfScene.usual, (t) => press(t, '設定')),
   };
   for (final size in const [Size(320, 720), Size(375, 812), Size(768, 1024), Size(1280, 800)]) {
@@ -121,6 +124,26 @@ void main() {
       expect(find.textContaining('合う書類はありません'), findsOneWidget);
       await press(t, '探すの文字を消す');
       expect(tap('定期券'), findsOneWidget);
+    });
+    testWidgets('読む: めくる・付箋・戻ると続きから開ける $n', (t) async {
+      if (n == 1280) debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      await open(t, size);
+      await press(t, '気象学'); await press(t, '開く');
+      expect(find.byType(Km2TopTabs), findsNothing); expect(find.byType(Km2BottomTabs), findsNothing); // 読むあいだはメニューを隠す
+      expect(tap('前のページ'), findsOneWidget); expect(t.widget<Km2Tap>(tap('前のページ')).onTap, isNull);
+      await press(t, '次のページ'); await t.sendKeyEvent(LogicalKeyboardKey.arrowRight); await t.pumpAndSettle();
+      expect(find.text('3 / 34'), findsOneWidget);
+      await press(t, '付箋を貼る'); expect(tap('付箋をはがす'), findsOneWidget);
+      await press(t, '次のページ'); await press(t, '前のページ');
+      await t.sendKeyEvent(LogicalKeyboardKey.home); await t.pumpAndSettle(); await press(t, '次のページ'); await press(t, '前のページ'); // 端でボタンが押せなくなる
+      await t.sendKeyEvent(LogicalKeyboardKey.end); await t.pumpAndSettle(); expect(find.text('34 / 34'), findsOneWidget);
+      await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft); await t.pumpAndSettle();
+      if (n == 1280) { await t.sendKeyEvent(LogicalKeyboardKey.escape); } else { await t.binding.handlePopRoute(); }
+      await t.pumpAndSettle();
+      expect(tap('気象学 第 9 回 前線と低気圧、34 ページ、付箋 5 枚'), findsOneWidget);
+      await press(t, '続きから開く（33'); expect(find.text('33 / 34'), findsOneWidget);
+      await press(t, '本棚に戻る'); expect(find.byType(ShelfPage), findsOneWidget);
+      debugDefaultTargetPlatformOverride = null;
     });
     testWidgets('選んだ本は操作欄に隠れない $n', (t) async {
       await open(t, size);

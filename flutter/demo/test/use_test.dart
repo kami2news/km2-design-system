@@ -22,6 +22,28 @@ void main() {
   }
   Finder tap(String label) => find.byWidgetPredicate((w) => w is Km2Tap && w.label.startsWith(label));
 
+  Finder input(String label) => find.descendant(of: find.byWidgetPredicate((w) => w is Km2Input && w.label == label), matching: find.byType(EditableText));
+  Future<void> press(WidgetTester t, String label) async { await t.ensureVisible(tap(label).last); await t.pumpAndSettle(); await t.tap(tap(label).last); await t.pumpAndSettle(); }
+
+  test('時刻の読み取り', () {
+    for (final (s, v) in [('13:30', 13.5), ('1330', 13.5), ('930', 9.5), ('9', 9.0), ('１３：３０', 13.5), ('13時半', 13.5), ('9時', 9.0), ('9時5分', 9 + 5 / 60), ('24:00', 24.0), ('0:00', 0.0)]) { expect(km2ParseTime(s), v, reason: s); }
+    for (final s in ['', 'あ', '25', '1360', '24:30', '13:300', '-3']) { expect(km2ParseTime(s), isNull, reason: s); }
+  });
+  test('メニューの分け方: いまの画面はいつも見える', () {
+    for (var n = 1; n <= 9; n++) { for (var i = 0; i < n; i++) {
+      final r = km2SplitTabs(n, i, 5);
+      expect(r.shown, contains(i)); expect({...r.shown, ...r.rest}.length, n); expect(r.shown.length + (r.rest.isEmpty ? 0 : 1), lessThanOrEqualTo(5));
+    } }
+  });
+  test('塗りの上の文字は、どれもコントラスト 4.5 以上・となりの段と明るさが違う', () {
+    double k(Color a, Color b) { final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05; return x > y ? x / y : y / x; }
+    for (final h in Km2Hue.values) { for (final s in Km2Strength.values) { for (final c in [Km2Colors.light(h, s), Km2Colors.night(h, s)]) {
+      for (final f in Km2Fill.values) { expect(k(c.paint(f).face, c.paint(f).text), greaterThanOrEqualTo(4.5), reason: '${h.label} $f ${c.dark}'); }
+      final l = [for (final f in Km2Fill.values) c.paint(f).face.computeLuminance() + .05]..sort();
+      for (var i = 1; i < l.length; i++) { expect(l[i] / l[i - 1], greaterThan(1.15), reason: '${h.label} ${c.dark} $i'); }
+    } } }
+  });
+
   for (final size in const [Size(320, 720), Size(1280, 800)]) {
     final n = size.width.toInt();
     testWidgets('予定をずらして元に戻す $n', (t) async {
@@ -46,11 +68,75 @@ void main() {
       await t.ensureVisible(tap('13:00 から 14:30、統計演習')); await t.pumpAndSettle();
       final a = t.getRect(tap('13:00 から 14:30、統計演習').first), h = a.height / 1.5;
       await t.tapAt(Offset(a.center.dx, a.top + h * 2.1)); await t.pumpAndSettle();
+      // 入力の画面が開き、予定表に入れた姿が出る（スマホは全画面なので後ろにある）
       expect(tap('15:00 から 16:00、新しい予定'), findsOneWidget);
-      await t.tap(tap('元に戻す')); await t.pumpAndSettle();
-      expect(tap('15:00 から 16:00、新しい予定'), findsNothing);
-      await t.tap(tap(n == 320 ? '追加' : '予定を追加')); await t.pumpAndSettle();
-      expect(tap('14:30 から 15:30、新しい予定'), findsOneWidget);
+      expect(find.byType(Km2Side), findsOneWidget);
+      await press(t, '追加');
+      expect(find.text('題名を入れてください。'), findsOneWidget);
+      await t.enterText(input('題名'), '図書館で自習'); await t.pumpAndSettle();
+      expect(find.text('題名を入れてください。'), findsNothing);
+      await press(t, '場所、なし'); await press(t, '図書館');
+      await press(t, 'バイト');
+      await press(t, '追加');
+      expect(find.byType(Km2Side), findsNothing);
+      expect(tap('15:00 から 16:00、図書館で自習、バイト、図書館'), findsOneWidget);
+      await press(t, '元に戻す');
+      expect(tap('15:00 から 16:00'), findsNothing);
+    });
+    testWidgets('時刻は数字で打てて、始まりを動かすと長さが保たれる $n', (t) async {
+      await open(t, size, const DemoApp(dark: false, scale: 1));
+      await press(t, n == 320 ? '追加' : '予定を追加');
+      expect(tap('14:30 から 15:30、新しい予定'), findsOneWidget); // いまより後の、最初の空き
+      Future<void> type(String label, String text) async { await t.enterText(input(label), text); await t.testTextInput.receiveAction(TextInputAction.done); await t.pumpAndSettle(); }
+      await type('始まり', '1815');
+      expect(find.text('19:15'), findsOneWidget);
+      expect(find.textContaining('「アルバイト」（17:30〜21:30）と重なります'), findsOneWidget);
+      await type('終わり', 'あ');
+      expect(find.textContaining('時刻を読めません'), findsOneWidget);
+      await t.enterText(input('題名'), '面談'); await press(t, '追加');
+      expect(find.byType(Km2Side), findsOneWidget); // 読めないままでは保存しない
+      await type('終わり', '18時');
+      expect(find.textContaining('始まりより後の時刻'), findsOneWidget);
+      await press(t, '追加'); expect(find.byType(Km2Side), findsOneWidget);
+      await press(t, '終わりを遅らせる'); // 18:15 はまだ同じ時刻
+      await press(t, '終わりを遅らせる');
+      expect(find.text('長さ 15\u00A0分'), findsOneWidget);
+      await press(t, '追加');
+      expect(find.textContaining('18:15〜18:30 に「面談」を入れました'), findsOneWidget);
+    });
+    testWidgets('日付を選ぶと、予定表もその日へ動く $n', (t) async {
+      await open(t, size, const DemoApp(dark: false, scale: 1));
+      await press(t, n == 320 ? '追加' : '予定を追加');
+      await press(t, '日付、12月2日（水）、今日');
+      await press(t, '次の月'); // 選べる範囲の終わりは 12/20
+      expect(find.text('2026年12月'), findsOneWidget);
+      await press(t, '12月15日（火）');
+      expect(tap('日付、12月15日（火）'), findsOneWidget);
+      expect(tap('13 日後、14:30 から 15:30、新しい予定'), findsOneWidget);
+    });
+    testWidgets('書きかけを閉じても元に戻せる・予定を編集できる $n', (t) async {
+      await open(t, size, const DemoApp(dark: false, scale: 1));
+      await press(t, n == 320 ? '追加' : '予定を追加');
+      await t.enterText(input('題名'), '書きかけ'); await t.pumpAndSettle();
+      await press(t, 'キャンセル');
+      expect(find.textContaining('予定は変わっていません'), findsOneWidget);
+      await press(t, '元に戻す');
+      expect(find.text('書きかけ'), findsWidgets);
+      await t.binding.handlePopRoute(); await t.pumpAndSettle(); // 端末の「戻る」でも閉じる
+      expect(find.byType(Km2Side), findsNothing);
+      await press(t, '閉じる');
+      await press(t, '13:00 から 14:30、統計演習'); await press(t, '編集');
+      await t.enterText(input('題名'), '統計演習（補講）'); await press(t, '保存');
+      expect(tap('13:00 から 14:30、統計演習（補講）'), findsOneWidget);
+    });
+    testWidgets('メニューが 8 つあるとき、「ほか」から移れる $n', (t) async {
+      await open(t, n == 320 ? size : const Size(760, 700), const DemoApp(dark: false, scale: 1, many: true));
+      expect(tap('連絡先'), findsNothing);
+      await press(t, 'ほか'); await press(t, '連絡先');
+      expect(find.textContaining('「連絡先」はこの試作にはありません'), findsOneWidget);
+      expect(t.widget<Km2Tap>(tap('連絡先')).selected, isTrue); // いまの画面は、見える側に出てくる
+      await t.binding.handlePopRoute(); await t.pumpAndSettle();
+      expect(find.byType(Km2WeekGrid), findsOneWidget);
     });
     testWidgets('前後へ動かして今日に戻る $n', (t) async {
       await open(t, size, const DemoApp(dark: false, scale: 1));
@@ -115,6 +201,24 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('マウスで押した所からキーボードで続けられ、枠はキーボードのときだけ出る', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await open(t, const Size(1280, 800), const DemoApp(dark: false, scale: 1));
+    await press(t, '予定を追加'); await press(t, '日付');
+    Km2Tap? here() => FocusManager.instance.primaryFocus!.context!.findAncestorWidgetOfExactType<Km2Tap>();
+    bool ring() => t.widgetList<CustomPaint>(find.descendant(of: find.byWidget(here()!), matching: find.byType(CustomPaint))).first.foregroundPainter != null;
+    expect(here()!.label, startsWith('日付')); expect(ring(), isFalse);
+    for (var i = 0; i < 4 && !here()!.label.startsWith('12月'); i++) { await t.sendKeyEvent(LogicalKeyboardKey.tab); await t.pumpAndSettle(); expect(ring(), isTrue); }
+    expect(here()!.label, '12月2日（水）、今日');
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight); await t.pumpAndSettle();
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown); await t.pumpAndSettle();
+    await t.sendKeyEvent(LogicalKeyboardKey.enter); await t.pumpAndSettle();
+    expect(tap('日付、12月10日（木）'), findsOneWidget);
+    expect(here()!.label, startsWith('日付')); // 選んだら欄へ戻る
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('「動きを減らす」ならメニューの面は滑らない', (t) async {
     await open(t, const Size(1280, 800), const DemoApp(dark: false, scale: 1));
     double y() => t.getTopLeft(find.descendant(of: find.byType(Km2TopTabs), matching: find.byType(AnimatedPositioned)).first).dx;
@@ -131,7 +235,7 @@ void main() {
   });
 
   test('1 時間の高さ: 短い予定ほど広げ、96 で止める', () {
-    const e = Km2Category.study;
+    const e = Km2Category('授業', Km2Fill.field);
     double hh(double hours, bool touch) => km2HourHeight([Km2Event('a', 'a', 0, 9, 9 + hours, e)], touch: touch, base: 42);
     expect(hh(1.5, true), 42); expect(hh(50 / 60, true), 42); expect(hh(.5, true), 64); expect(hh(.25, true), 96); expect(hh(.5, false), 48);
   });

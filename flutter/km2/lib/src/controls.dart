@@ -28,21 +28,24 @@ class _Check extends CustomPainter {
 
 /// つながった切り替え。1 つだけ選ぶ
 class Km2Segments extends StatelessWidget {
-  const Km2Segments({super.key, required this.labels, required this.index, required this.onChanged});
+  const Km2Segments({super.key, required this.labels, required this.index, required this.onChanged, this.marks});
   final List<String> labels;
+
+  /// 名前の前に置く見本（分類の塗り・アプリの印など）
+  final List<Widget>? marks;
   final int index;
   final ValueChanged<int> onChanged;
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
     final c = context.km2, s = context.textScale;
-    final need = labels.fold(0.0, (a, l) => a + km2Width(context, l, 14, bold: true) + 26);
+    final need = labels.fold(0.0, (a, l) => a + km2Width(context, l, 14, bold: true) + 26 + (marks == null ? 0 : 26 * s));
     final stack = need > box.maxWidth;
     Widget cell(int i) => Km2Tap(
       label: labels[i], selected: i == index, onTap: () => onChanged(i),
       builder: (_, hover, pressed) => Container(
         constraints: BoxConstraints(minHeight: context.touch ? 44 : 32, minWidth: context.touch ? 44 : 32), padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4 * s),
         color: i == index ? c.ink : (hover || pressed ? c.sunken : c.surface),
-        child: Align(alignment: stack ? Alignment.centerLeft : Alignment.center, widthFactor: 1, heightFactor: 1, child: T(labels[i], 14, color: i == index ? c.surface : c.ink)),
+        child: Align(alignment: stack ? Alignment.centerLeft : Alignment.center, widthFactor: 1, heightFactor: 1, child: Row(mainAxisSize: MainAxisSize.min, children: [if (marks != null) Padding(padding: EdgeInsets.only(right: 6 * s), child: marks![i]), Flexible(child: T(labels[i], 14, color: i == index ? c.surface : c.ink))])),
       ),
     );
     final line = BorderSide(color: c.ink);
@@ -106,4 +109,26 @@ class Km2Chips extends StatelessWidget {
       ),
     ]);
   }
+}
+
+/// 分類の塗りの見本
+class Km2Swatch extends StatelessWidget {
+  const Km2Swatch(this.fill, {super.key});
+  final Km2Fill fill;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.km2, look = c.paint(fill);
+    // 黒い面の上でも、白い面の上でも縁が見えるように、灰色で囲む
+    return Container(width: 14 * context.textScale, height: 14 * context.textScale, decoration: BoxDecoration(color: look.face, borderRadius: const BorderRadius.all(Km2Radius.mark), border: Border.all(color: look.border ?? c.line)));
+  }
+}
+
+/// 塗りと名前の対応。分類が 4 つ以上のとき、主役の画面のそばに置く
+class Km2Legend extends StatelessWidget {
+  const Km2Legend(this.categories, {super.key});
+  final List<Km2Category> categories;
+  @override
+  Widget build(BuildContext context) => Semantics(container: true, label: '塗り分け: ${categories.map((x) => x.name).join('、')}', excludeSemantics: true, child: Wrap(spacing: 12, runSpacing: 4, children: [
+    for (final x in categories) Row(mainAxisSize: MainAxisSize.min, children: [Km2Swatch(x.fill), const SizedBox(width: 5), T(x.name, 12)]),
+  ]));
 }
