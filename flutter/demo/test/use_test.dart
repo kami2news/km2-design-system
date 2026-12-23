@@ -240,14 +240,13 @@ void main() {
     expect(hh(1.5, true), 42); expect(hh(50 / 60, true), 42); expect(hh(.5, true), 64); expect(hh(.25, true), 96); expect(hh(.5, false), 48);
   });
 
-  test('どの色・どの強さでも、黒い文字とのコントラストが 7 以上', () {
-    for (final h in Km2Hue.values) {
-      for (final x in Km2Strength.values) {
-        final r = (h.color(x).computeLuminance() + .05) / (Km2Colors.black.computeLuminance() + .05);
-        // ignore: avoid_print
-        print('${h.label} ${x.label} #${h.color(x).toARGB32().toRadixString(16).substring(2).toUpperCase()} ${r.toStringAsFixed(1)}');
-        expect(r, greaterThanOrEqualTo(7));
-      }
-    }
+  test('どの色・どの強さでも、帯と操作の文字のコントラストが 5.5 以上・枠は 3 以上', () {
+    double k(Color a, Color b) { final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05; return x > y ? x / y : y / x; }
+    for (final h in Km2Hue.values) { for (final x in Km2Strength.values) { for (final c in [Km2Colors.light(h, x), Km2Colors.night(h, x)]) {
+      // ignore: avoid_print
+      print('${h.label} ${x.label} ${c.dark ? 'ダーク' : 'ライト'} ${[for (final v in [c.field, c.accent, c.tint, c.tintEdge, c.pale]) '#${v.toARGB32().toRadixString(16).substring(2).toUpperCase()}'].join(' ')} ${k(c.field, c.onField).toStringAsFixed(1)}');
+      expect(k(c.field, c.onField), greaterThanOrEqualTo(5.5)); expect(k(c.accent, c.onAccent), greaterThanOrEqualTo(5.5));
+      expect(k(c.accent, c.surface), greaterThanOrEqualTo(3)); expect(k(c.edge, c.surface), greaterThanOrEqualTo(3)); expect(k(c.tintEdge, c.surface), greaterThanOrEqualTo(3));
+    } } }
   });
 }

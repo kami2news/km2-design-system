@@ -17,11 +17,11 @@ void main() {
 
 /// 同じ KM2 で組んだ 2 つのアプリ。色と主役の画面だけが違う
 enum App {
-  schedule('スケジュール', Km2Hue.green, scheduleMark), pdf('ぱらぱらPDF', Km2Hue.persimmon, pdfMark);
+  schedule('スケジュール', Km2Hue.green, scheduleMark), pdf('ぱらぱらPDF', Km2Hue.brown, pdfMark);
   const App(this.label, this.hue, this.mark);
   final String label;
   final Km2Hue hue;
-  final void Function(Canvas) mark;
+  final Km2MarkDraw mark;
 }
 
 class DemoApp extends StatefulWidget {
@@ -188,12 +188,12 @@ class _DemoAppState extends State<DemoApp> {
       ]),
       if (phone && kinds.length > 3) Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 4), child: Km2Legend(kinds)),
       Container(
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.ink))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.edge))),
         child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SizedBox(width: g, child: Align(alignment: Alignment.bottomRight, child: due.every((x) => x.isEmpty) ? null : Padding(padding: EdgeInsets.only(right: 8 * s, bottom: phone ? 14 : 6), child: T('締切', 12, color: c.ink2)))),
           for (var i = 0; i < n; i++) cell(i, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6), child: Semantics(label: '${data.mdw(days[i])}${days[i] == 0 ? '、今日' : ''}', excludeSemantics: true, header: true, child: Row(children: [
-              Container(padding: EdgeInsets.symmetric(horizontal: days[i] == 0 ? 6 : 0), decoration: days[i] == 0 ? BoxDecoration(color: c.field, borderRadius: const BorderRadius.all(Km2Radius.item)) : null, child: T('${data.date(days[i]).day}', 14, bold: true, color: days[i] == 0 ? c.onField : c.ink)),
+              Container(padding: EdgeInsets.symmetric(horizontal: days[i] == 0 ? 6 : 0), decoration: days[i] == 0 ? BoxDecoration(color: c.accent, borderRadius: const BorderRadius.all(Km2Radius.item)) : null, child: T('${data.date(days[i]).day}', 14, bold: true, color: days[i] == 0 ? c.onAccent : c.ink)),
               SizedBox(width: 6 * s), Flexible(child: T(data.wday(days[i]), 12, color: c.ink2)),
             ]))),
             for (final d in due[i]) _dueChip(d),
@@ -264,7 +264,7 @@ class _DemoAppState extends State<DemoApp> {
     final groups = [('今週', [for (final d in all) if (d.day <= sunday) d]), ('来週', [for (final d in all) if (d.day > sunday && d.day <= sunday + 7) d]), ('それ以降', [for (final d in all) if (d.day > sunday + 7) d])];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Km2PageBar('締め切り'),
-      _scroll(phone, 760 * s, [for (final (t, l) in groups) if (l.isNotEmpty) ...[_group(t), Container(height: 1, color: c.ink), for (final d in l) row(d)]]),
+      _scroll(phone, 760 * s, [for (final (t, l) in groups) if (l.isNotEmpty) ...[_group(t), Container(height: 1, color: c.edge), for (final d in l) row(d)]]),
     ]);
   });
 
@@ -290,12 +290,12 @@ class _DemoAppState extends State<DemoApp> {
             ]),
           )),
         ] else ...[
-          line([Expanded(child: head('分類')), head('使った額（円）', w: 110), head('予算', w: 90), head('残り', w: 110), SizedBox(width: 24 * s), Expanded(flex: 3, child: head('予算の範囲と使った額'))], under: c.ink, h: 32),
+          line([Expanded(child: head('分類')), head('使った額（円）', w: 110), head('予算', w: 90), head('残り', w: 110), SizedBox(width: 24 * s), Expanded(flex: 3, child: head('予算の範囲と使った額'))], under: c.edge, h: 32),
           for (final (t, v, l) in data.spending) line([Expanded(child: T(t, 14)), num(data.yen(v), 110), num(data.yen(l), 90, color: c.ink2), num(rest(v, l), 110, color: v > l ? c.danger : null), SizedBox(width: 24 * s), Expanded(flex: 3, child: Km2Bar(value: v, limit: l, max: top))]),
           line([Expanded(child: T('合計', 14, bold: true)), num(data.yen(used), 110, bold: true), num(data.yen(limit), 90, color: c.ink2), num(rest(used, limit), 110, bold: true), SizedBox(width: 24 * s), const Expanded(flex: 3, child: SizedBox())], under: c.surface),
         ],
         _group('明細'),
-        Container(height: 1, color: c.ink),
+        Container(height: 1, color: c.edge),
         for (final (d, t, k, v) in data.records) phone
           ? MergeSemantics(child: Container(
               padding: const EdgeInsets.symmetric(vertical: 8), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.hair))),
@@ -322,14 +322,14 @@ class _DemoAppState extends State<DemoApp> {
       const Km2PageBar('設定'),
       _scroll(phone, 760 * s, [
         _group('表示'),
-        Container(height: 1, color: c.ink),
+        Container(height: 1, color: c.edge),
         row('アプリの色', 'アプリごとに 1 色を選ぶ', Km2Segments(labels: [for (final h in Km2Hue.values) h.label], index: hue.index, onChanged: (i) => go(() => hues[app] = Km2Hue.values[i]))),
         row('色の強さ', null, Km2Segments(labels: [for (final x in Km2Strength.values) x.label], index: strength.index, onChanged: (i) => go(() => strength = Km2Strength.values[i]))),
         row('明るさ', null, Km2Segments(labels: const ['端末に合わせる', 'ライト', 'ダーク'], index: lights.indexOf(dark), onChanged: (i) => go(() => dark = lights[i]))),
         row('文字の大きさ', null, Km2Segments(labels: const ['端末に合わせる', '100%', '150%', '200%'], index: sizes.indexOf(scale), onChanged: (i) => go(() { scale = sizes[i]; placed = false; }))),
         _group('試作の中身'),
-        Container(height: 1, color: c.ink),
-        row('試すアプリ', '同じ KM2 で、色と主役の画面だけが違う', Km2Segments(labels: [for (final a in App.values) a.label], marks: [for (final a in App.values) Km2AppMark(a.mark, field: hues[a]!.color(strength), size: 20 * s)], index: app.index, onChanged: (i) => go(() { app = App.values[i]; page = 0; placed = false; draft = null; }))),
+        Container(height: 1, color: c.edge),
+        row('試すアプリ', '同じ KM2 で、色と主役の画面だけが違う', Km2Segments(labels: [for (final a in App.values) a.label], marks: [for (final a in App.values) Container(foregroundDecoration: BoxDecoration(border: Border.all(color: Km2Colors.white), borderRadius: BorderRadius.circular(5 * s)), child: Km2AppMark(a.mark, hue: hues[a]!, size: 22 * s))], index: app.index, onChanged: (i) => go(() { app = App.values[i]; page = 0; placed = false; draft = null; }))),
         if (app == App.pdf) row('本棚の様子', '変更はページを閉じると消える', Km2Segments(labels: [for (final x in ShelfScene.values) x.label], index: shelf.scene.index, onChanged: (i) { shelf.show(ShelfScene.values[i]); go(() => page = 0); })),
         if (app == App.schedule) ...[row('メニューの数', '6 つ以上は「ほか」にまとめる', Km2Segments(labels: const ['4\u00A0つ', '8\u00A0つ'], index: many ? 1 : 0, onChanged: (i) => go(() { many = i == 1; page = many ? 7 : 3; }))),
         row('予定の場面', '変更はページを閉じると消える', Km2Segments(labels: [for (final x in Scene.values) x.label], index: scene.index, onChanged: (i) => go(() { scene = Scene.values[i]; events = data.events(scene); selected = null; draft = null; first = 0; done.clear(); placed = false; }))),

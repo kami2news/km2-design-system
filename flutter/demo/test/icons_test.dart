@@ -15,7 +15,7 @@ void main() {
         t.view.physicalSize = const Size(600, 600);
         t.view.devicePixelRatio = 1;
         addTearDown(t.view.reset);
-        await t.pumpWidget(Center(child: RepaintBoundary(child: Km2AppMark(a.mark, field: a.hue.color(), size: size, square: square))));
+        await t.pumpWidget(Center(child: RepaintBoundary(child: Km2AppMark(a.mark, hue: a.hue, size: size, square: square))));
         final box = t.renderObject<RenderRepaintBoundary>(find.byType(RepaintBoundary).last);
         final bytes = await t.runAsync(() async => (await (await box.toImage()).toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List());
         expect(bytes, isNotEmpty);

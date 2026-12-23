@@ -85,7 +85,7 @@ class _Ring extends CustomPainter {
   bool shouldRepaint(_Ring o) => o.color != color;
 }
 
-/// ボタン。高さは指で押す画面で 44、マウスの画面で 32。onField は色の面の上に置くとき
+/// ボタン。主な操作はアプリの色、帯の上では白で塗る。高さは指で押す画面で 44、マウスの画面で 32。onField は色の面の上に置くとき
 class Km2Button extends StatelessWidget {
   const Km2Button(this.label, {super.key, required this.onTap, this.primary = false, this.danger = false, this.onField = false, this.autofocus = false});
   final String label;
@@ -93,7 +93,7 @@ class Km2Button extends StatelessWidget {
   final bool primary, danger, onField, autofocus;
   @override
   Widget build(BuildContext context) {
-    final c = context.km2, s = context.textScale, ink = onField ? c.onField : c.ink, paper = onField ? Km2Colors.white : c.surface, fill = danger ? c.danger : ink;
+    final c = context.km2, s = context.textScale, ink = onField ? c.onField : c.ink, fill = danger ? c.danger : (onField ? c.onField : c.accent), paper = danger ? c.surface : (onField ? c.field : c.onAccent), edge = onField ? c.onField : (danger ? c.danger : c.edge);
     return Km2Tap(
       label: label, onTap: onTap, ring: ink, autofocus: autofocus,
       builder: (_, hover, pressed) => Container(
@@ -101,7 +101,7 @@ class Km2Button extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4 * s),
         decoration: BoxDecoration(
           color: primary ? (hover || pressed ? Color.lerp(fill, paper, .2) : fill) : (hover || pressed ? ink.withValues(alpha: .1) : null),
-          border: primary ? null : Border.all(color: ink), borderRadius: const BorderRadius.all(Km2Radius.control),
+          border: primary ? null : Border.all(color: edge), borderRadius: const BorderRadius.all(Km2Radius.control),
         ),
         child: Center(widthFactor: 1, heightFactor: 1, child: T(label, 14, lines: 2, align: TextAlign.center, color: primary ? paper : (danger ? c.danger : ink))),
       ),

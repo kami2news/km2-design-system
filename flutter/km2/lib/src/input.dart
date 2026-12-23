@@ -68,14 +68,14 @@ class _Km2InputState extends State<Km2Input> implements TextSelectionGestureDete
     final clear = widget.inline && text.text.isNotEmpty;
     final box = MouseRegion(cursor: SystemMouseCursors.text, child: Container(
       constraints: BoxConstraints(minHeight: h > 20 * s + 10 ? h : 20 * s + 10), padding: EdgeInsets.only(left: 10, right: clear || widget.trailing.isNotEmpty ? 0 : 10),
-      foregroundDecoration: BoxDecoration(border: Border.all(color: bad ? c.danger : c.ink, width: focus.hasFocus || bad ? 2 : 1), borderRadius: const BorderRadius.all(Km2Radius.control)),
+      foregroundDecoration: BoxDecoration(border: Border.all(color: bad ? c.danger : (focus.hasFocus ? c.accent : c.edge), width: focus.hasFocus || bad ? 2 : 1), borderRadius: const BorderRadius.all(Km2Radius.control)),
       child: Row(children: [
         if (widget.inline) ExcludeSemantics(child: Padding(padding: const EdgeInsets.only(right: 10), child: T(widget.label, 14, color: c.ink2))),
         // 読み上げの名前は入力欄だけに付ける。enabled がないと、ブラウザが欄を無効にして文字が入らない
         Expanded(child: MergeSemantics(child: Semantics(label: [widget.label, ?widget.hint, ?widget.error].join('、'),
           // Web 版の Flutter は、選んでいない欄の値を読み上げに渡さない。説明として足しておく
           hint: kIsWeb && !focus.hasFocus && text.text.isNotEmpty ? 'いまの値は ${text.text}' : null, enabled: true, child: gestures.buildGestureDetector(behavior: HitTestBehavior.translucent, child: EditableText(
-          key: editableTextKey, controller: text, focusNode: focus, autofocus: widget.autofocus, style: km2Text(14, c.ink), cursorColor: c.ink, backgroundCursorColor: c.line, selectionColor: c.field.withValues(alpha: .7),
+          key: editableTextKey, controller: text, focusNode: focus, autofocus: widget.autofocus, style: km2Text(14, c.ink), cursorColor: c.ink, backgroundCursorColor: c.line, selectionColor: c.tintEdge.withValues(alpha: .7),
           rendererIgnoresPointer: true, selectionControls: emptyTextSelectionControls, cursorWidth: 2, textInputAction: TextInputAction.done, keyboardType: widget.keyboard,
           onTapOutside: widget.onLeave == null ? null : (_) => focus.unfocus(),
           onChanged: (v) { setState(() {}); widget.onChanged?.call(v); }, onSubmitted: widget.onSubmitted,

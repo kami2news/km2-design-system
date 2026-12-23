@@ -208,7 +208,7 @@ class _Shelf extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
     final c = context.km2, s = context.textScale, pad = context.phone ? 6.0 : 10.0, w = box.maxWidth - pad * 2;
-    final plank = DecoratedBox(decoration: BoxDecoration(color: c.field, border: Border(top: BorderSide(color: c.ink))));
+    final plank = DecoratedBox(decoration: BoxDecoration(color: c.field));
     if (empty != null) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Container(constraints: const BoxConstraints(minHeight: 180), padding: EdgeInsets.fromLTRB(pad + 6, 24, pad + 6, 20), alignment: Alignment.bottomLeft, child: empty), SizedBox(height: board, child: plank)]);
     final cols = max(2, w ~/ (max(104, 116 * (s > 1 ? 1 + (s - 1) * .5 : 1)))), cell = min(172.0, w / cols), face = cell - 12 - 24, h = face * 1.38 + 14;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -277,7 +277,7 @@ class _Cover extends CustomPainter {
     // 付箋は小口の上にはみ出す
     for (var i = 0; i < min(d.notes, 6); i++) {
       final x = w + 1 + (thick - 6).clamp(0, 99) * (i + .5) / min(d.notes, 6), r = Rect.fromLTWH(x, -5 - (i % 2) * 2.0, 4, 9);
-      canvas.drawRect(r, Paint()..color = c.field);
+      canvas.drawRect(r, Paint()..color = c.tintEdge);
       canvas.drawRect(r, Paint()..color = c.ink..style = PaintingStyle.stroke..strokeWidth = .8);
     }
     canvas.drawRect(edge, Paint()..color = Km2Colors.white);
@@ -288,7 +288,7 @@ class _Cover extends CustomPainter {
     canvas.clipRect(paper);
     page == 0 ? _front(canvas, w, h, ink, gray) : paintPage(canvas, Size(w, h), d, page);
     canvas.restore();
-    final frame = c.dark ? c.ink : Km2Colors.black;
+    final frame = c.dark ? c.ink : (line > 1 ? Km2Colors.black : const Color(0xFF6E6E6E));
     canvas.drawRect((Offset.zero & s).deflate(line / 2), Paint()..color = frame..style = PaintingStyle.stroke..strokeWidth = line);
     canvas.drawRect(Rect.fromLTWH(w, 0, 1, h), Paint()..color = frame);
   }

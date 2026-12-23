@@ -78,7 +78,7 @@ class _Km2ShellState extends State<Km2Shell> with WidgetsBindingObserver {
     void more(List<int> rest) => setState(() => _more = open ? null : rest);
     // 「ほか」の一覧。後ろを覆わず、メニューにつなげて開く
     final others = !open ? null : FocusTraversalGroup(child: Container(
-      padding: EdgeInsets.symmetric(horizontal: phone ? 12 : 16, vertical: 10), decoration: BoxDecoration(color: c.surface, border: phone ? Border(top: BorderSide(color: c.ink)) : Border(bottom: BorderSide(color: c.ink))),
+      padding: EdgeInsets.symmetric(horizontal: phone ? 12 : 16, vertical: 10), decoration: BoxDecoration(color: c.surface, border: phone ? Border(top: BorderSide(color: c.edge)) : Border(bottom: BorderSide(color: c.edge))),
       child: Km2Chips(labels: [for (final i in _more!) widget.tabs[i].say], index: null, onChanged: (k) => _tab(_more![k])),
     ));
     return Km2Theme(colors: c, touch: phone || mobile, phone: phone, focus: widget.focus, child: Builder(builder: (context) => Actions(
@@ -95,7 +95,7 @@ class _Km2ShellState extends State<Km2Shell> with WidgetsBindingObserver {
                 ])))),
                 if (full) Positioned.fill(child: ColoredBox(color: c.surface, child: side)),
               ])),
-              if (side != null && !phone) Container(width: 360 * context.textScale, decoration: BoxDecoration(border: Border(left: BorderSide(color: c.ink))), child: side),
+              if (side != null && !phone) Container(width: 360 * context.textScale, decoration: BoxDecoration(border: Border(left: BorderSide(color: c.edge))), child: side),
             ]))),
             if (phone && keys == 0 && !full && !widget.focus) ...[?others, Km2BottomTabs(items: widget.tabs, index: widget.index, onChanged: _tab, open: open, onMore: more)],
           ])))))),
@@ -159,7 +159,7 @@ class Km2Side extends StatelessWidget {
       Expanded(child: SingleChildScrollView(padding: EdgeInsets.fromLTRB(pad, phone ? 14 : 6, pad, 20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final (i, w) in children.indexed) Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 16), child: w),
       ]))),
-      Container(padding: EdgeInsets.symmetric(horizontal: pad, vertical: 10), decoration: BoxDecoration(border: Border(top: BorderSide(color: c.ink))), child: Wrap(spacing: 8, runSpacing: 8, children: actions)),
+      Container(padding: EdgeInsets.symmetric(horizontal: pad, vertical: 10), decoration: BoxDecoration(border: Border(top: BorderSide(color: c.edge))), child: Wrap(spacing: 8, runSpacing: 8, children: actions)),
     ])));
   }
 }

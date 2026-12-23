@@ -39,7 +39,7 @@ class _Km2DropState extends State<Km2Drop> {
       Stack(children: [
         if (open) const Positioned.fill(child: Km2Reveal(true)), // 開いた候補が画面の下に隠れないようにする
         Container(
-        foregroundDecoration: BoxDecoration(border: Border.all(color: c.ink), borderRadius: const BorderRadius.all(Km2Radius.control)),
+        foregroundDecoration: BoxDecoration(border: Border.all(color: c.edge), borderRadius: const BorderRadius.all(Km2Radius.control)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           Km2Tap(label: ['$label、${value.isEmpty ? '未入力' : value}', ?note].join('、'), expanded: open, focusNode: button, onTap: onToggle, builder: (_, hover, pressed) => Container(
             constraints: BoxConstraints(minHeight: h), padding: EdgeInsets.fromLTRB(10, 4 * s, 10, 4 * s),
@@ -100,8 +100,8 @@ class _Km2CalendarState extends State<Km2Calendar> {
         label: '${km2Date(d)}${now ? '、今日' : ''}', selected: on, focusNode: nodes[n - 1], onTap: can ? () => widget.onChanged(d) : null, radius: 4,
         builder: (_, hover, pressed) => Container(
           height: h, alignment: Alignment.center, margin: const EdgeInsets.all(1),
-          decoration: BoxDecoration(color: on ? c.ink : (now ? c.field : (hover || pressed ? c.sunken : null)), borderRadius: const BorderRadius.all(Km2Radius.item)),
-          padding: const EdgeInsets.symmetric(horizontal: 5), child: FittedBox(fit: BoxFit.scaleDown, child: T('$n', 14, bold: on || now, color: on ? c.surface : (now ? c.onField : (can ? c.ink : c.line)))),
+          decoration: BoxDecoration(color: on ? c.accent : (hover || pressed ? c.sunken : null), border: now && !on ? Border.all(color: c.accent) : null, borderRadius: const BorderRadius.all(Km2Radius.item)),
+          padding: const EdgeInsets.symmetric(horizontal: 5), child: FittedBox(fit: BoxFit.scaleDown, child: T('$n', 14, bold: on || now, color: on ? c.onAccent : (can ? c.ink : c.line))),
         ),
       );
     }

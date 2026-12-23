@@ -17,7 +17,7 @@ class Km2Panel extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.km2, close = onClose == null ? null : Km2IconButton(Km2Glyph.close, label: '閉じる', onTap: onClose), more = title != null || children.isNotEmpty;
     return Actions(actions: {DismissIntent: CallbackAction<DismissIntent>(onInvoke: (_) { onClose?.call(); return null; })}, child: Container(
-      decoration: BoxDecoration(color: c.surface, border: Border(top: BorderSide(color: c.ink))),
+      decoration: BoxDecoration(color: c.surface, border: Border(top: BorderSide(color: c.edge))),
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .5), padding: EdgeInsets.symmetric(horizontal: context.phone ? 12 : 16, vertical: 10),
       child: SingleChildScrollView(child: FocusTraversalGroup(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
@@ -50,7 +50,7 @@ class Km2Strip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.km2;
     return Semantics(liveRegion: true, container: true, child: Container(
-      padding: EdgeInsets.symmetric(horizontal: context.phone ? 12 : 16, vertical: 8), decoration: BoxDecoration(color: c.sunken, border: Border(bottom: BorderSide(color: bad ? c.danger : c.ink, width: bad ? 2 : 1))),
+      padding: EdgeInsets.symmetric(horizontal: context.phone ? 12 : 16, vertical: 8), decoration: BoxDecoration(color: c.sunken, border: Border(bottom: BorderSide(color: bad ? c.danger : c.edge, width: bad ? 2 : 1))),
       child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 8, children: [T(title, 14, bold: true, lines: null, color: bad ? c.danger : null), T(body, 14, lines: null), ...actions]),
     ));
   }
@@ -87,8 +87,8 @@ class Km2Progress extends StatelessWidget {
       Semantics(liveRegion: true, label: '$title。${steps[step]}（${step + 1} / ${steps.length}）', excludeSemantics: true, child: T(title, 14, bold: true, lines: null)),
       const SizedBox(height: 6),
       ExcludeSemantics(child: SizedBox(height: 12 * s, child: DecoratedBox(
-        decoration: BoxDecoration(borderRadius: const BorderRadius.all(Km2Radius.item), border: Border.all(color: c.ink)),
-        child: ClipRRect(borderRadius: const BorderRadius.all(Km2Radius.item), child: Padding(padding: const EdgeInsets.all(1), child: Align(alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: value.clamp(0, 1), child: ColoredBox(color: c.field, child: const SizedBox.expand()))))),
+        decoration: BoxDecoration(borderRadius: const BorderRadius.all(Km2Radius.item), border: Border.all(color: c.edge)),
+        child: ClipRRect(borderRadius: const BorderRadius.all(Km2Radius.item), child: Padding(padding: const EdgeInsets.all(1), child: Align(alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: value.clamp(0, 1), child: ColoredBox(color: c.accent, child: const SizedBox.expand()))))),
       ))),
       const SizedBox(height: 6),
       Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 16, runSpacing: 6, children: [

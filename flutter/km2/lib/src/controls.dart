@@ -17,10 +17,10 @@ class _Check extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
     final r = RRect.fromRectAndRadius((Offset.zero & s).deflate(.5), Km2Radius.mark);
-    if (!on) { canvas.drawRRect(r, Paint()..color = c.ink..style = PaintingStyle.stroke..strokeWidth = 1); return; }
-    canvas.drawRRect(r, Paint()..color = c.ink);
+    if (!on) { canvas.drawRRect(r, Paint()..color = c.edge..style = PaintingStyle.stroke..strokeWidth = 1); return; }
+    canvas.drawRRect(r, Paint()..color = c.accent);
     canvas.drawPath(Path()..addPolygon([Offset(s.width * .24, s.height * .52), Offset(s.width * .43, s.height * .7), Offset(s.width * .77, s.height * .32)], false),
-      Paint()..color = c.surface..style = PaintingStyle.stroke..strokeWidth = s.width / 8);
+      Paint()..color = c.onAccent..style = PaintingStyle.stroke..strokeWidth = s.width / 8);
   }
   @override
   bool shouldRepaint(_Check o) => o.on != on || o.c != c;
@@ -44,11 +44,11 @@ class Km2Segments extends StatelessWidget {
       label: labels[i], selected: i == index, onTap: () => onChanged(i),
       builder: (_, hover, pressed) => Container(
         constraints: BoxConstraints(minHeight: context.touch ? 44 : 32, minWidth: context.touch ? 44 : 32), padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4 * s),
-        color: i == index ? c.ink : (hover || pressed ? c.sunken : c.surface),
-        child: Align(alignment: stack ? Alignment.centerLeft : Alignment.center, widthFactor: 1, heightFactor: 1, child: Row(mainAxisSize: MainAxisSize.min, children: [if (marks != null) Padding(padding: EdgeInsets.only(right: 6 * s), child: marks![i]), Flexible(child: T(labels[i], 14, color: i == index ? c.surface : c.ink))])),
+        color: i == index ? c.accent : (hover || pressed ? c.sunken : c.surface),
+        child: Align(alignment: stack ? Alignment.centerLeft : Alignment.center, widthFactor: 1, heightFactor: 1, child: Row(mainAxisSize: MainAxisSize.min, children: [if (marks != null) Padding(padding: EdgeInsets.only(right: 6 * s), child: marks![i]), Flexible(child: T(labels[i], 14, color: i == index ? c.onAccent : c.ink))])),
       ),
     );
-    final line = BorderSide(color: c.ink);
+    final line = BorderSide(color: c.edge);
     final cells = [for (var i = 0; i < labels.length; i++) Container(decoration: BoxDecoration(border: i == 0 ? null : (stack ? Border(top: line) : Border(left: line))), child: cell(i))];
     return Container(
       // 枠は中身の上に描く（下に描くと、四隅が中身の地で欠ける）
@@ -78,18 +78,17 @@ class _Bar extends CustomPainter {
     RRect round(double b) => RRect.fromRectAndRadius(r(0, b).deflate(.5), Km2Radius.item);
     canvas.save();
     canvas.clipRRect(round(full));
-    canvas.drawRect(r(0, v < l ? v : l), Paint()..color = c.field);
+    canvas.drawRect(r(0, v < l ? v : l), Paint()..color = c.tintEdge);
     if (v > l) canvas.drawRect(r(l, v), Paint()..color = c.ink);
     if (v < l) canvas.drawRect(Rect.fromLTWH(v * w, 0, 1, h), Paint()..color = c.ink);
     canvas.restore();
-    canvas.drawRRect(round(full), Paint()..color = c.ink..style = PaintingStyle.stroke..strokeWidth = 1);
+    canvas.drawRRect(round(full), Paint()..color = c.edge..style = PaintingStyle.stroke..strokeWidth = 1);
   }
   @override
   bool shouldRepaint(_Bar o) => o.v != v || o.l != l || o.c.field != c.field || o.c.dark != c.dark;
 }
 
 /// 絞り込みや行き先の候補。数が変わるもの（フォルダーなど）に使う。決まった 5 つまでなら Km2Segments。
-/// 選んだものは「いまの場所」なので、メニューと同じくアプリの色で示す
 class Km2Chips extends StatelessWidget {
   const Km2Chips({super.key, required this.labels, required this.index, required this.onChanged});
   final List<String> labels;
@@ -103,8 +102,8 @@ class Km2Chips extends StatelessWidget {
         label: labels[i], selected: i == index, onTap: () => onChanged(i),
         builder: (_, hover, pressed) => Container(
           constraints: BoxConstraints(minHeight: context.touch ? 44 : 28, minWidth: context.touch ? 44 : 28), padding: EdgeInsets.symmetric(horizontal: 12, vertical: 3 * s),
-          decoration: BoxDecoration(color: i == index ? c.field : (hover || pressed ? c.line : c.sunken), border: Border.all(color: i == index ? c.ink : (hover || pressed ? c.line : c.sunken)), borderRadius: const BorderRadius.all(Km2Radius.control)),
-          child: Center(widthFactor: 1, heightFactor: 1, child: T(labels[i], 14, lines: 2, bold: i == index, color: i == index ? c.onField : c.ink)),
+          decoration: BoxDecoration(color: i == index ? c.accent : (hover || pressed ? c.line : c.sunken), border: Border.all(color: i == index ? c.accent : (hover || pressed ? c.line : c.sunken)), borderRadius: const BorderRadius.all(Km2Radius.control)),
+          child: Center(widthFactor: 1, heightFactor: 1, child: T(labels[i], 14, lines: 2, bold: i == index, color: i == index ? c.onAccent : c.ink)),
         ),
       ),
     ]);
@@ -119,7 +118,7 @@ class Km2Swatch extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.km2, look = c.paint(fill);
     // 黒い面の上でも、白い面の上でも縁が見えるように、灰色で囲む
-    return Container(width: 14 * context.textScale, height: 14 * context.textScale, decoration: BoxDecoration(color: look.face, borderRadius: const BorderRadius.all(Km2Radius.mark), border: Border.all(color: look.border ?? c.line)));
+    return Container(width: 14 * context.textScale, height: 14 * context.textScale, decoration: BoxDecoration(color: look.face, borderRadius: const BorderRadius.all(Km2Radius.mark), border: Border.all(color: look.border ?? c.edge)));
   }
 }
 

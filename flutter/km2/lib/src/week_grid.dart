@@ -113,7 +113,7 @@ class Km2WeekGrid extends StatelessWidget {
             onTap: t.more ? (onMore == null ? null : () => onMore!(t.events)) : (onSelect == null ? null : () => onSelect!(e)),
             builder: (_, hover, _) => Padding(padding: const EdgeInsets.only(bottom: 1), child: _Tile(title: t.more ? 'ほか ${t.events.length} 件' : e.title, start: km2Time(t.start), end: km2Time(t.end), place: t.more ? '' : e.place,
               fill: past || t.more ? c.sunken : look.face, ink: past ? c.ink2 : look.text,
-              border: past ? null : look.border, outline: sel || hover ? (heavy && !past ? c.field : c.ink) : null, thick: sel ? 3 : 1)),
+              border: past ? null : look.border, outline: sel || hover ? c.ink : null, thick: sel ? 2 : 1, gap: sel && heavy && !past ? c.surface : null)),
           ),
         ));
       }
@@ -142,10 +142,13 @@ class Km2WeekGrid extends StatelessWidget {
 
 /// 予定 1 件。題名を優先し、残った高さに時刻と場所を入れる
 class _Tile extends StatelessWidget {
-  const _Tile({required this.title, required this.start, required this.end, required this.place, required this.fill, required this.ink, this.border, this.outline, this.thick = 1});
+  const _Tile({required this.title, required this.start, required this.end, required this.place, required this.fill, required this.ink, this.border, this.outline, this.gap, this.thick = 1});
   final String title, start, end, place;
   final Color fill, ink;
   final Color? border, outline;
+
+  /// 濃い塗りを選んだとき、枠の内側に入れる細い線（枠と塗りがくっついて見えないように）
+  final Color? gap;
   final double thick;
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
@@ -157,12 +160,13 @@ class _Tile extends StatelessWidget {
     room -= lines * lh;
     bool fits(String x) => x.isNotEmpty && km2Width(context, x, 12) <= aw;
     final more = [for (final x in ['$start〜$end', start].where(fits).take(1).followedBy([place].where(fits))) if ((room -= 17 * s) >= 0) x];
-    return Container(
+    final tile = Container(
       decoration: BoxDecoration(color: fill, borderRadius: const BorderRadius.all(Km2Radius.item), border: border == null ? null : Border.all(color: border!)), clipBehavior: Clip.antiAlias,
       foregroundDecoration: outline == null ? null : BoxDecoration(borderRadius: const BorderRadius.all(Km2Radius.item), border: Border.all(color: outline!, width: thick)),
       padding: EdgeInsets.fromLTRB(px, top, px, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(title, size, bold: true, color: ink, lines: lines), for (final x in more) T(x, 12, color: ink)]),
     );
+    return gap == null ? tile : Stack(fit: StackFit.expand, children: [tile, IgnorePointer(child: Container(margin: EdgeInsets.all(thick), decoration: BoxDecoration(border: Border.all(color: gap!))))]);
   });
 }
 

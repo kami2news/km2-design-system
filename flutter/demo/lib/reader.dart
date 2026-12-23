@@ -37,7 +37,7 @@ class ReaderPage extends StatelessWidget {
               : sheet(left))),
           ))),
           Container(
-            decoration: BoxDecoration(color: c.surface, border: Border(top: BorderSide(color: c.ink))), padding: EdgeInsets.symmetric(horizontal: context.phone ? 8 : 16, vertical: 8),
+            decoration: BoxDecoration(color: c.surface, border: Border(top: BorderSide(color: c.edge))), padding: EdgeInsets.symmetric(horizontal: context.phone ? 8 : 16, vertical: 8),
             child: Builder(builder: (context) {
               final back = Km2IconButton(Km2Glyph.left, label: '前のページ', onTap: left == 0 ? null : () => go(left - step));
               final next = Km2IconButton(Km2Glyph.right, label: '次のページ', onTap: left + step >= d.pages ? null : () => go(left + step));
@@ -63,10 +63,10 @@ class _Sheet extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
     paintPage(canvas, s, d, page);
-    canvas.drawRect((Offset.zero & s).deflate(.5), Paint()..color = Km2Colors.black..style = PaintingStyle.stroke..strokeWidth = 1);
+    canvas.drawRect((Offset.zero & s).deflate(.5), Paint()..color = const Color(0xFF6E6E6E)..style = PaintingStyle.stroke..strokeWidth = 1);
     if (!marked) return;
     final r = Rect.fromLTWH(s.width - 44, -10, 18, 34);
-    canvas.drawRect(r, Paint()..color = c.field);
+    canvas.drawRect(r, Paint()..color = c.tintEdge);
     canvas.drawRect(r, Paint()..color = Km2Colors.black..style = PaintingStyle.stroke..strokeWidth = 1);
   }
   @override
@@ -105,7 +105,7 @@ class _EdgePainter extends CustomPainter {
     final r = Rect.fromLTRB(4, 10, s.width - 4, s.height - 4), n = d.pages, w = r.width / n, ink = Paint()..color = c.dark ? c.ink : Km2Colors.black;
     for (final p in d.marks) {
       final t = Rect.fromLTWH(r.left + (p + .5) * w - 3, 2, 6, 14);
-      canvas.drawRect(t, Paint()..color = c.field);
+      canvas.drawRect(t, Paint()..color = c.tintEdge);
       canvas.drawRect(t, Paint()..color = ink.color..style = PaintingStyle.stroke..strokeWidth = 1);
     }
     canvas.drawRect(r, Paint()..color = Km2Colors.white);
