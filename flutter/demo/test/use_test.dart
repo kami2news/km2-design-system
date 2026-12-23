@@ -115,9 +115,9 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets('「動きを減らす」なら針は滑らない', (t) async {
+  testWidgets('「動きを減らす」ならメニューの面は滑らない', (t) async {
     await open(t, const Size(1280, 800), const DemoApp(dark: false, scale: 1));
-    double y() => t.getTopLeft(find.descendant(of: find.byType(Km2NeedleRail), matching: find.byType(AnimatedPositioned))).dy;
+    double y() => t.getTopLeft(find.descendant(of: find.byType(Km2TopTabs), matching: find.byType(AnimatedPositioned)).first).dx;
     final a = y();
     await t.tap(tap('支出')); await t.pump(); await t.pump(const Duration(milliseconds: 40));
     final mid = y();

@@ -40,6 +40,7 @@ void main() {
         ('due', DemoApp(scene: Scene.overlap, scale: scale, dark: false, page: 1)),
         ('spending', DemoApp(scale: scale, dark: false, page: 2)),
         ('settings', DemoApp(scale: scale, dark: false, page: 3)),
+        if (scale == 1) for (final h in Km2Hue.values.skip(1)) ('hue-${h.name}', DemoApp(hue: h, scale: scale, dark: false)),
         if (scale == 1) ('week-dark', DemoApp(scene: Scene.overlap, scale: scale, dark: true)),
         if (scale == 1) ('week-running', DemoApp(scene: Scene.usual, scale: scale, dark: false, now: 13 + 50 / 60)),
         if (scale == 1) ('week-soon', DemoApp(scene: Scene.short, scale: scale, dark: false, now: 13 + 16 / 60)),

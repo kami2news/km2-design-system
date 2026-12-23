@@ -7,10 +7,13 @@ typedef Km2TapBuilder = Widget Function(BuildContext context, bool hover, bool p
 
 /// 押せるものの土台。キーボードの Enter・Space、フォーカスの枠、読み上げの名前をまとめて持つ
 class Km2Tap extends StatefulWidget {
-  const Km2Tap({super.key, required this.label, required this.onTap, required this.builder, this.selected, this.order, this.radius = 4});
+  const Km2Tap({super.key, required this.label, required this.onTap, required this.builder, this.selected, this.order, this.radius = 2, this.ring});
   final String label;
   final VoidCallback? onTap;
   final Km2TapBuilder builder;
+
+  /// フォーカスの枠の色（色の面の上では黒）
+  final Color? ring;
   final bool? selected;
 
   /// 読み上げの順番（時刻など）
@@ -43,7 +46,7 @@ class _Km2TapState extends State<Km2Tap> {
           onTapDown: (_) => setState(() => pressed = true),
           onTapUp: (_) => setState(() => pressed = false),
           onTapCancel: () => setState(() => pressed = false),
-          child: CustomPaint(foregroundPainter: focus ? _Ring(c.ink, widget.radius) : null, child: widget.builder(context, hover, pressed)),
+          child: CustomPaint(foregroundPainter: focus ? _Ring(widget.ring ?? c.ink, widget.radius) : null, child: widget.builder(context, hover, pressed)),
         ),
       ),
     );
@@ -62,27 +65,25 @@ class _Ring extends CustomPainter {
   bool shouldRepaint(_Ring o) => o.color != color;
 }
 
-/// ボタン。高さは指で押す画面で 44、マウスの画面で 32
+/// ボタン。高さは指で押す画面で 44、マウスの画面で 32。onField は色の面の上に置くとき
 class Km2Button extends StatelessWidget {
-  const Km2Button(this.label, {super.key, required this.onTap, this.primary = false, this.danger = false, this.selected});
+  const Km2Button(this.label, {super.key, required this.onTap, this.primary = false, this.danger = false, this.onField = false});
   final String label;
   final VoidCallback? onTap;
-  final bool primary, danger;
-  final bool? selected;
+  final bool primary, danger, onField;
   @override
   Widget build(BuildContext context) {
-    final c = context.km2, s = context.textScale;
-    final fill = primary || (selected ?? false);
+    final c = context.km2, s = context.textScale, ink = onField ? c.onField : c.ink, paper = onField ? Km2Colors.white : c.surface;
     return Km2Tap(
-      label: label, onTap: onTap, selected: selected,
+      label: label, onTap: onTap, ring: ink,
       builder: (_, hover, pressed) => Container(
         constraints: BoxConstraints(minHeight: context.touch ? 44 : 32, minWidth: context.touch ? 44 : 32),
-        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4 * s),
+        padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4 * s),
         decoration: BoxDecoration(
-          color: fill ? (hover || pressed ? Color.lerp(c.brand, c.ink, .18) : c.brand) : (hover || pressed ? c.sunken : c.surface),
-          border: fill ? null : Border.all(color: c.line), borderRadius: BorderRadius.circular(4),
+          color: primary ? (hover || pressed ? Color.lerp(ink, paper, .2) : ink) : (hover || pressed ? ink.withValues(alpha: .1) : null),
+          border: primary ? null : Border.all(color: ink), borderRadius: BorderRadius.circular(2),
         ),
-        child: Center(widthFactor: 1, heightFactor: 1, child: T(label, 14, lines: 2, align: TextAlign.center, color: fill ? c.on : (danger ? c.dangerInk : c.ink))),
+        child: Center(widthFactor: 1, heightFactor: 1, child: T(label, 14, lines: 2, align: TextAlign.center, color: primary ? paper : (danger ? c.danger : ink))),
       ),
     );
   }
@@ -91,20 +92,21 @@ class Km2Button extends StatelessWidget {
 enum Km2Glyph { left, right, plus, close }
 
 class Km2IconButton extends StatelessWidget {
-  const Km2IconButton(this.glyph, {super.key, required this.label, required this.onTap, this.order});
+  const Km2IconButton(this.glyph, {super.key, required this.label, required this.onTap, this.order, this.onField = false});
+  final bool onField;
   final Km2Glyph glyph;
   final String label;
   final double? order;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
-    final c = context.km2, d = context.touch ? 44.0 : 32.0;
+    final c = context.km2, d = context.touch ? 44.0 : 32.0, ink = onField ? c.onField : c.ink;
     return Km2Tap(
-      label: label, onTap: onTap, order: order,
+      label: label, onTap: onTap, order: order, ring: ink,
       builder: (_, hover, pressed) => Container(
         width: d, height: d,
-        decoration: BoxDecoration(color: hover || pressed ? c.sunken : c.surface, border: Border.all(color: c.line), borderRadius: BorderRadius.circular(4)),
-        child: CustomPaint(painter: _GlyphPainter(glyph, c.ink)),
+        decoration: BoxDecoration(color: hover || pressed ? ink.withValues(alpha: .12) : null, borderRadius: BorderRadius.circular(2)),
+        child: CustomPaint(painter: _GlyphPainter(glyph, onTap == null ? ink.withValues(alpha: .35) : ink)),
       ),
     );
   }
@@ -116,7 +118,7 @@ class _GlyphPainter extends CustomPainter {
   final Color color;
   @override
   void paint(Canvas canvas, Size s) {
-    final p = Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 1.5..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round;
+    final p = Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 2;
     final o = s.center(Offset.zero);
     Path l(List<Offset> a) => Path()..addPolygon([for (final e in a) o + e], false);
     switch (g) {

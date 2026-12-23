@@ -16,11 +16,11 @@ class _Check extends CustomPainter {
   final Km2Colors c;
   @override
   void paint(Canvas canvas, Size s) {
-    final r = RRect.fromRectAndRadius((Offset.zero & s).deflate(.5), const Radius.circular(2));
-    if (!on) { canvas.drawRRect(r, Paint()..color = c.strong..style = PaintingStyle.stroke..strokeWidth = 1); return; }
-    canvas.drawRRect(r, Paint()..color = c.brand);
+    final r = RRect.fromRectAndRadius((Offset.zero & s).deflate(.5), const Radius.circular(1));
+    if (!on) { canvas.drawRRect(r, Paint()..color = c.ink..style = PaintingStyle.stroke..strokeWidth = 1); return; }
+    canvas.drawRRect(r, Paint()..color = c.ink);
     canvas.drawPath(Path()..addPolygon([Offset(s.width * .24, s.height * .52), Offset(s.width * .43, s.height * .7), Offset(s.width * .77, s.height * .32)], false),
-      Paint()..color = c.on..style = PaintingStyle.stroke..strokeWidth = s.width / 9);
+      Paint()..color = c.surface..style = PaintingStyle.stroke..strokeWidth = s.width / 8);
   }
   @override
   bool shouldRepaint(_Check o) => o.on != on || o.c != c;
@@ -40,26 +40,26 @@ class Km2Segments extends StatelessWidget {
     Widget cell(int i) => Km2Tap(
       label: labels[i], selected: i == index, onTap: () => onChanged(i),
       builder: (_, hover, pressed) => Container(
-        constraints: BoxConstraints(minHeight: context.touch ? 44 : 32), padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4 * s),
-        color: i == index ? c.brand : (hover || pressed ? c.sunken : c.surface),
-        child: Align(alignment: stack ? Alignment.centerLeft : Alignment.center, widthFactor: 1, heightFactor: 1, child: T(labels[i], 14, color: i == index ? c.on : c.ink)),
+        constraints: BoxConstraints(minHeight: context.touch ? 44 : 32, minWidth: context.touch ? 44 : 32), padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4 * s),
+        color: i == index ? c.ink : (hover || pressed ? c.sunken : c.surface),
+        child: Align(alignment: stack ? Alignment.centerLeft : Alignment.center, widthFactor: 1, heightFactor: 1, child: T(labels[i], 14, color: i == index ? c.surface : c.ink)),
       ),
     );
-    final line = BorderSide(color: c.line);
+    final line = BorderSide(color: c.ink);
     final cells = [for (var i = 0; i < labels.length; i++) Container(decoration: BoxDecoration(border: i == 0 ? null : (stack ? Border(top: line) : Border(left: line))), child: cell(i))];
     return Container(
-      decoration: BoxDecoration(border: Border.fromBorderSide(line), borderRadius: BorderRadius.circular(4)), clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(border: Border.fromBorderSide(line), borderRadius: BorderRadius.circular(2)), clipBehavior: Clip.antiAlias,
       child: stack ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: cells) : Row(mainAxisSize: MainAxisSize.min, children: cells),
     );
   });
 }
 
-/// 量を、同じ縮尺の棒で見せる。上限を超えた分だけ赤くする
+/// 量を、同じ縮尺の棒で見せる。枠が予算、色の面が使った額、枠からはみ出した分は黒
 class Km2Bar extends StatelessWidget {
   const Km2Bar({super.key, required this.value, required this.limit, required this.max});
   final int value, limit, max;
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size(double.infinity, 12 * context.textScale), painter: _Bar(value / max, limit / max, context.km2));
+  Widget build(BuildContext context) => CustomPaint(size: Size(double.infinity, 16 * context.textScale), painter: _Bar(value / max, limit / max, context.km2));
 }
 
 class _Bar extends CustomPainter {
@@ -69,11 +69,12 @@ class _Bar extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
     final h = s.height, w = s.width;
-    void bar(double a, double b, Color col) => canvas.drawRect(Rect.fromLTRB(a * w, 0, b * w, h), Paint()..color = col);
-    bar(0, l, c.sunken);
-    bar(0, v < l ? v : l, c.brand);
-    if (v > l) { bar(l, v, c.danger); canvas.drawRect(Rect.fromLTWH(l * w - 1, -3, 2, h + 6), Paint()..color = c.ink); }
+    Rect r(double a, double b) => Rect.fromLTRB(a * w, 0, b * w, h);
+    canvas.drawRect(r(0, v < l ? v : l), Paint()..color = c.field);
+    if (v > l) canvas.drawRect(r(l, v), Paint()..color = c.ink);
+    canvas.drawRect(r(0, l).deflate(.5), Paint()..color = c.ink..style = PaintingStyle.stroke..strokeWidth = 1);
+    if (v < l) canvas.drawRect(Rect.fromLTWH(v * w, 0, 1, h), Paint()..color = c.ink);
   }
   @override
-  bool shouldRepaint(_Bar o) => o.v != v || o.l != l || o.c != c;
+  bool shouldRepaint(_Bar o) => o.v != v || o.l != l || o.c.field != c.field || o.c.dark != c.dark;
 }

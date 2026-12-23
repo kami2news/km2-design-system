@@ -101,17 +101,18 @@ class Km2WeekGrid extends StatelessWidget {
       final list = [for (final e in events) if (e.day == days[d]) e];
       for (final t in _place(list, max(1, cw ~/ (46 * s)))) {
         final w = (cw - 3) / t.cols, r = Rect.fromLTRB(g + d * cw + 1 + t.col * w, y(t.start), g + d * cw + 1 + (t.col + 1) * w - (t.col == t.cols - 1 ? 0 : 1), y(t.end));
-        final e = t.events.first, sel = t.events.any((x) => x.id == selected), past = days[d] < 0 || (days[d] == 0 && t.end <= now);
+        final e = t.events.first, sel = t.events.any((x) => x.id == selected), kind = t.more ? Km2Fill.outline : e.category.fill, past = days[d] < 0 || (days[d] == 0 && t.end <= now);
         if (sel) picked = r;
         tiles.add(AnimatedPositioned(
           key: ValueKey(t.more ? 'more$d-${t.start}' : e.id), duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 160), curve: const Cubic(.33, 0, .1, 1),
           left: r.left, top: r.top, width: r.width, height: r.height,
           child: Km2Tap(
-            label: t.more ? 'ほか ${t.events.length} 件: ${t.events.map((x) => _say(x, days[d])).join('。')}' : _say(e, days[d]), radius: 2,
+            label: t.more ? 'ほか ${t.events.length} 件: ${t.events.map((x) => _say(x, days[d])).join('。')}' : _say(e, days[d]), radius: 0,
             order: days[d] * 24 + t.start, selected: t.more ? null : (sel ? true : null),
             onTap: t.more ? (onMore == null ? null : () => onMore!(t.events)) : (onSelect == null ? null : () => onSelect!(e)),
             builder: (_, hover, _) => Padding(padding: const EdgeInsets.only(bottom: 1), child: _Tile(title: t.more ? 'ほか ${t.events.length} 件' : e.title, start: km2Time(t.start), end: km2Time(t.end), place: t.more ? '' : e.place,
-              fill: past ? c.sunken : (t.more ? const Color(0xFF616161) : e.category.color), ink: past ? c.ink2 : const Color(0xFFFFFFFF), outline: sel ? c.ink : (hover ? c.ink2 : null))),
+              fill: past || t.more ? c.sunken : switch (kind) { Km2Fill.field => c.field, Km2Fill.ink => c.ink, _ => c.surface }, ink: past ? c.ink2 : switch (kind) { Km2Fill.field => c.onField, Km2Fill.ink => c.surface, _ => c.ink },
+              border: !past && kind == Km2Fill.outline ? c.ink : null, outline: sel || hover ? (kind == Km2Fill.ink && !past ? c.field : c.ink) : null, thick: sel ? 3 : 1)),
           ),
         ));
       }
@@ -127,10 +128,10 @@ class Km2WeekGrid extends StatelessWidget {
           behavior: HitTestBehavior.opaque, excludeFromSemantics: true,
           onTapUp: (t) => onAdd!(days[(t.localPosition.dx ~/ cw).clamp(0, days.length - 1)], from + (t.localPosition.dy / hourHeight * 2).floor() / 2),
         ))),
-        if (showNow) Positioned(left: g + today * cw, width: cw, top: y(now) - 1, height: 2, child: IgnorePointer(child: ColoredBox(color: c.brandStroke))),
+        if (showNow) Positioned(left: g + today * cw, width: cw, top: y(now) - 1, height: 2, child: IgnorePointer(child: ColoredBox(color: c.ink))),
         if (picked != null) Positioned.fromRect(key: const ValueKey('reveal'), rect: picked, child: _Reveal(selected!, picked)),
         ...tiles,
-        if (showNow) Positioned(left: 0, width: g - 8 * s, top: y(now) - 8.5 * s, child: Semantics(label: 'いま ${km2Time(now)}', container: true, excludeSemantics: true, sortKey: OrdinalSortKey(now), child: T(km2Time(now), 12, bold: true, color: c.brandInk, align: TextAlign.right))),
+        if (showNow) Positioned(left: 0, width: g - 8 * s, top: y(now) - 8.5 * s, child: Semantics(label: 'いま ${km2Time(now)}', container: true, excludeSemantics: true, sortKey: OrdinalSortKey(now), child: T(km2Time(now), 12, bold: true, color: c.ink, align: TextAlign.right))),
       ]),
     ));
   });
@@ -140,10 +141,11 @@ class Km2WeekGrid extends StatelessWidget {
 
 /// 予定 1 件。題名を優先し、残った高さに時刻と場所を入れる
 class _Tile extends StatelessWidget {
-  const _Tile({required this.title, required this.start, required this.end, required this.place, required this.fill, required this.ink, this.outline});
+  const _Tile({required this.title, required this.start, required this.end, required this.place, required this.fill, required this.ink, this.border, this.outline, this.thick = 1});
   final String title, start, end, place;
   final Color fill, ink;
-  final Color? outline;
+  final Color? border, outline;
+  final double thick;
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
     final s = context.textScale, px = box.maxWidth < 64 ? 3.0 : 6.0, aw = box.maxWidth - px * 2;
@@ -155,8 +157,8 @@ class _Tile extends StatelessWidget {
     bool fits(String x) => x.isNotEmpty && km2Width(context, x, 12) <= aw;
     final more = [for (final x in ['$start〜$end', start].where(fits).take(1).followedBy([place].where(fits))) if ((room -= 17 * s) >= 0) x];
     return Container(
-      decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(2)), clipBehavior: Clip.antiAlias,
-      foregroundDecoration: outline == null ? null : BoxDecoration(border: Border.all(color: outline!, width: 2), borderRadius: BorderRadius.circular(2)),
+      decoration: BoxDecoration(color: fill, border: border == null ? null : Border.all(color: border!)), clipBehavior: Clip.hardEdge,
+      foregroundDecoration: outline == null ? null : BoxDecoration(border: Border.all(color: outline!, width: thick)),
       padding: EdgeInsets.fromLTRB(px, top, px, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(title, size, bold: true, color: ink, lines: lines), for (final x in more) T(x, 12, color: ink)]),
     );
@@ -175,7 +177,7 @@ class _Lines extends CustomPainter {
     for (var d = 0; d < n; d++) { canvas.drawRect(Rect.fromLTWH(g + d * cw, 0, 1, s.height), line); }
   }
   @override
-  bool shouldRepaint(_Lines o) => o.c != c || o.cw != cw || o.hh != hh || o.n != n || o.g != g;
+  bool shouldRepaint(_Lines o) => o.c.dark != c.dark || o.cw != cw || o.hh != hh || o.n != n || o.g != g;
 }
 
 /// 選んだ予定が画面の外や操作欄の下に隠れたら、見える所までスクロールする
