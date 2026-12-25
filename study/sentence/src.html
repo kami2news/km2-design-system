@@ -2,153 +2,195 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>KM2 試作</title>
 <style>
 /*FONT*/
-:root{--bg:#F2F3F3;--ink:#1D1F23;--ink2:#54575D;--rule:rgba(24,32,60,.14);--navy:#10218B;--acc:#10218B;--band:#10218B;--bw:#fff;--b2:#B9C1F0;--red:#A80F1B;--h:40px;color-scheme:light}
-:root.dark{--bg:#1C1D20;--ink:#F0F1F3;--ink2:#A6AAB2;--rule:rgba(230,235,255,.16);--navy:#4557DA;--acc:#B3BDFF;--band:#16237A;--b2:#B4BDF2;--red:#FF9C9C;color-scheme:dark}
+:root{--bg:#F2F3F3;--ink:#1D1F23;--ink2:#54575D;--ln:#7C8087;--rule:rgba(24,32,60,.13);--navy:#10218B;--acc:#10218B;--tint:#DDE1F1;--band:#10218B;--bw:#fff;--b2:#BCC4F2;--red:#A80F1B;--h:42px;--c1:176px;--c2:104px;--g:.5em;color-scheme:light}
+:root.dark{--bg:#1C1D20;--ink:#F0F1F3;--ink2:#A6AAB2;--ln:#7F848E;--rule:rgba(230,235,255,.15);--navy:#4557DA;--acc:#B3BDFF;--tint:#2C335C;--band:#16237A;--b2:#B4BDF2;--red:#FF9C9C;color-scheme:dark}
+:root[lang=en]{--c1:214px;--c2:148px;--g:.3em}
 *{box-sizing:border-box;margin:0}html,body{height:100%}
 body{font:16px/24px "KM2 Sans","Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif;color:var(--ink2);background:var(--bg);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%;overflow:hidden}
-:root.big body{font-size:18px;line-height:28px}
+:root.big{--h:48px;--c1:200px;--c2:118px}:root.big[lang=en]{--c1:242px;--c2:166px}:root.big body{font-size:18px;line-height:28px}
 button,input,textarea{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;border-radius:0;letter-spacing:inherit}
 :focus{outline:none}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #app{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto}
-main{overflow-y:auto;overflow-x:hidden;padding:34px 72px 28px;scrollbar-width:thin}
-/* 文: 濃い字は押せる言葉、薄い字はつなぎ。言葉のうしろに助詞が付き、言葉と言葉のあいだを空ける */
-.w{color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap}
-.w:hover,.w.on{color:var(--acc);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
-.b{font-weight:600}.v{color:var(--acc);font-weight:600}.red,.red.w{color:var(--red);font-weight:600}
-.w{margin-right:.06em}.u{white-space:nowrap}.u+.u,.u+.go{margin-left:.5em}
-.q{color:var(--ink2);border-bottom:2px solid var(--ink2);line-height:1.1}
-/* 画面の題: メニュー・絞り込み・並べ替えを兼ねる 1 文 */
-.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 40px;font-size:28px;line-height:42px;margin-bottom:14px}
-.hd .w{font-weight:600}.hd .nav{font-size:16px;line-height:24px;margin-left:auto}
+main{overflow-y:auto;overflow-x:hidden;padding:32px 72px 28px;scrollbar-width:thin}
+/* 印は 2 つだけ。線 = 押すと、ほかの言葉やくわしい話が出る。塗り = 押すと、すぐ動く */
+.w,.o .t{color:var(--ink);text-decoration:underline solid var(--ln) 1px;text-underline-offset:6px;text-decoration-skip-ink:none}
+.w,.o,.a{cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap}
+.w.on,.o:focus-visible .t{color:var(--acc);text-decoration-color:var(--acc);text-decoration-thickness:2px}
+.a{display:inline-flex;align-items:center;height:32px;padding:0 12px;background:var(--tint);color:var(--acc);font-weight:600;border-radius:2px}
+.a.go{background:#fff;color:#10218B;height:40px;padding:0 20px}
+.a.sm{height:26px;padding:0 9px;font-size:14px;margin-left:.6em}
+.d{color:var(--ink);font-weight:400}.b{font-weight:600}.red,.red.w{color:var(--red);font-weight:600}.red.w{text-decoration-color:var(--red)}
+.w{margin-right:.06em}.u{white-space:nowrap;margin-right:calc(var(--g) - .22em)}.u:last-child{margin-right:0}.a.go{margin-right:var(--g)}
+.q{color:var(--ink2)}
+.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 40px;font-size:28px;line-height:44px;margin-bottom:12px;font-weight:400}
+.hd .w{font-weight:600;text-underline-offset:8px}.hd .nav{font-size:16px;line-height:24px;margin-left:auto}.hd .nav .w{font-weight:400;text-underline-offset:6px}
 .hd input{color:var(--ink);font-weight:600;width:7em;border-bottom:2px solid var(--acc)}.hd input:focus-visible{outline:none}
-/* 一覧: 1 行が 1 文。言葉の頭をそろえると、そのまま表になる */
-.ls{--c1:184px;--c2:104px}.big .ls{--c1:206px;--c2:118px}
-.s{display:grid;grid-template-columns:var(--c1) var(--c2) minmax(0,1fr) 42%;align-items:center;min-height:var(--h);border-top:1px solid var(--rule);transition:color .15s}
-.s>.r{white-space:nowrap;position:relative;z-index:1}
-.lsx.busy .s:not(.act) .w,.lsx.busy .s:not(.act){color:var(--ink2)}.lsx.busy .s:not(.act) .b{font-weight:400}
-.back{margin-left:1.2em;font-size:14px}
-.fig{position:relative;pointer-events:none;align-self:stretch;background:linear-gradient(90deg,var(--rule) 1px,transparent 1px) 0 0/25% 100%}
-.fig .ln{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--ink);transition:left .15s,width .15s}.fig .ln:after{content:"";position:absolute;right:0;top:-5px;width:2px;height:12px;background:inherit}
-.fig .ln.lt{background:var(--red)}.fig .ln.lt:after{right:auto;left:0}
-.fig .now{position:absolute;top:0;bottom:0;width:2px;background:var(--acc)}
-.ax{display:grid;grid-template-columns:var(--c1) var(--c2) minmax(0,1fr) 42%;font-size:12px;line-height:16px;height:22px}
-.ax div{position:relative;grid-column:4}.ax span{position:absolute;white-space:nowrap;padding-left:4px}.ax .n{color:var(--acc);font-weight:600}
-/* 言葉の候補: 押した言葉の真下に、同じ頭でたてに並ぶ */
-.op{padding:2px 0 12px;animation:o .16s ease-out}@keyframes o{from{opacity:0}}
-.op .o{display:block;width:max-content;max-width:100%;min-height:34px;color:var(--ink);cursor:pointer;white-space:nowrap}
-.op .o:hover,.op .o:focus-visible{color:var(--acc)}.op .o:hover .t{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
-.op .o.now .t{color:var(--acc);font-weight:600}.op .n{font-size:14px;color:var(--ink2);margin-left:1em;font-weight:400}
-.op .mv{display:flex;gap:1.4em;min-height:34px;align-items:center}
+.tip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 16px;padding:10px 0;border-block:1px solid var(--rule)}
+/* 1 行 1 文。役ごとに頭をそろえる */
+.s,.ax{display:grid;grid-template-columns:var(--c1) var(--c2) minmax(0,1fr) var(--fg,42%);align-items:center}
+.s{min-height:var(--h);transition:color .15s}.s>.r{white-space:nowrap;position:relative;z-index:1}
+.busy .s:not(.act){color:var(--ink2)}.busy .s:not(.act) .w,.busy .s:not(.act) .d{color:var(--ink2);font-weight:400;text-decoration-color:var(--rule)}
+.back{margin-left:1.1em;font-size:14px}
+/* 線の図は土台が持つ。いつ = 細い線の位置、いくつ = 太い線の長さ */
+.fig{position:relative;align-self:stretch;pointer-events:none;background:linear-gradient(90deg,var(--rule) 1px,transparent 1px) 0 0/25% 100%}
+.fig i{position:absolute;transition:left .15s,width .15s}
+.fig .ln{top:50%;height:2px;margin-top:-1px;background:var(--ink)}.fig .ln:after{content:"";position:absolute;right:0;top:-5px;width:2px;height:12px;background:inherit}
+.fig .ln.lt{background:var(--red)}.fig .ln.lt:after{right:auto;left:0}.fig .now{top:0;bottom:0;width:2px;background:var(--acc)}
+.fig .qt{left:0;top:50%;height:8px;margin-top:-4px;background:var(--ink)}.fig .cm{top:50%;height:20px;width:2px;margin:-10px 0 0 -1px;background:var(--acc);box-shadow:0 0 0 2px var(--bg)}
+.ax{font-size:12px;line-height:16px;height:22px}.ax div{position:relative;grid-column:4;height:16px}.ax span{position:absolute;white-space:nowrap;padding-left:4px}.ax .lg{position:static;grid-column:1/4;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding-right:20px}.ax .lg i{width:2px;height:14px;background:var(--acc)}.ax .n{color:var(--acc);font-weight:600}
+.cost{--c1:150px;--c2:200px}[lang=en] .cost{--c1:190px;--c2:110px}.big .cost{--c1:168px;--c2:224px}.big[lang=en] .cost{--c1:214px;--c2:124px}
+.num{display:flex;gap:var(--g);justify-content:flex-end;padding-right:28px;white-space:nowrap}.num .d{font-weight:600}
+.df{display:inline-flex}.df .n{display:inline-block;min-width:5.6em;text-align:right}
+.sum{border-top:2px solid var(--ink);margin-top:4px}
+.sub .s{--h:32px;font-size:14px}.sub{padding-bottom:12px}
+.op{padding:2px 0 14px;animation:o .16s ease-out}@keyframes o{from{opacity:0}}
+.op .o{display:block;width:max-content;max-width:100%;min-height:36px}
+.op .o.now .t{color:var(--acc);font-weight:600;text-decoration-color:var(--acc);text-decoration-thickness:2px}.op .n{font-size:14px;color:var(--ink2);margin-left:1em}
+.op .mv{width:max-content;display:flex;gap:10px;padding-top:8px}
 .op.many{display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;justify-content:start;column-gap:2.4em}
-/* くわしい文 */
 .pg{padding:2px 0 16px var(--c1);animation:o .16s ease-out}.pg p{min-height:34px;padding:5px 0}.pg .past{font-size:14px}
-.pg textarea{display:block;width:min(34em,100%);resize:none;color:var(--ink);padding:5px 0;border-bottom:1px solid var(--rule)}.pg textarea:focus-visible{outline:none;border-color:var(--acc)}.pg textarea::placeholder{color:var(--ink2);opacity:1}
-.pg .vs{display:flex;flex-wrap:wrap;gap:0 1.6em;padding-top:8px}.pg .vs button{min-height:34px;cursor:pointer}.pg .vs button:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
-.set{font-size:20px;line-height:32px}.set .s{display:block;padding:12px 0}.rd{max-width:36em;line-height:30px;color:var(--ink);padding:4px 0 22px}.rd p+p{margin-top:12px}
-.rec .s{grid-template-columns:8em 1fr}
-/* いま作っている文: 画面の下の紺 */
+.pg textarea{display:block;width:min(34em,100%);resize:none;color:var(--ink);padding:5px 0;border-bottom:1px solid var(--ln)}.pg textarea:focus-visible{outline:none;border-color:var(--acc);box-shadow:0 1px 0 var(--acc)}.pg textarea::placeholder{color:var(--ink2);opacity:1}
+.vs{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px}
+.set{font-size:20px;line-height:32px}.set .s{display:block;padding:9px 0}.rd{max-width:36em;line-height:30px;color:var(--ink);padding:4px 0 22px}.rd p+p{margin-top:12px}
+.rec{--c1:128px}.rec .s{grid-template-columns:var(--c1) 1fr}
 #band{background:var(--band);color:var(--b2);padding:0 72px env(safe-area-inset-bottom)}
 #band .ln1{display:flex;align-items:center;min-height:64px;font-size:20px;line-height:32px;flex-wrap:wrap}
-#band .w{color:var(--bw);font-weight:600}#band .q{color:var(--b2);border-color:var(--b2);font-weight:400}#band :focus-visible{outline-color:#fff}
-.go{background:#fff;color:#10218B;font-weight:600;height:40px;padding:0 20px;cursor:pointer;white-space:nowrap;border-radius:2px}.go:hover{background:#E4E8FF}
-#band .alt{margin-left:auto;font-size:16px;line-height:24px}#band .alt .w{font-weight:400}
-#band .op{padding:14px 0 0}#band .op .o{color:var(--bw)}#band .op .n{color:var(--b2)}#band .op .o.now .t{color:var(--bw);text-decoration:underline}
-#band input{color:var(--bw);font-weight:600;width:9em;border-bottom:2px solid #fff}#band input::placeholder{color:var(--b2);font-weight:400;opacity:1}#band input:focus-visible{outline:none}
-.gone{color:var(--ink2)}
-@media (max-width:1240px){.big .s,.big .ax{grid-template-columns:var(--c1) var(--c2) 1fr}.big .fig,.big .ax{display:none}}
-@media (max-width:1080px){.s,.ax{grid-template-columns:var(--c1) var(--c2) 1fr}.fig,.ax{display:none}main{padding:28px 40px}#band{padding-inline:40px}}
-@media (max-width:719px){main{padding:14px 16px 20px}#band{padding-inline:16px}.hd{font-size:20px;line-height:36px;margin-bottom:6px;gap:0 24px}.hd .nav{margin-left:0;font-size:14px;line-height:32px}
-.ls .s{display:flex;flex-wrap:wrap;padding:4px 0;min-height:48px;line-height:36px}.ls .s>.c1{flex:0 0 172px}.ls .s.two>.c1{flex:0 0 100%}.ls .s>.r{margin-left:.5em;white-space:normal}.ls .s .fig{display:none}.ls .s.gone>.c1{flex:none}
-.pg{padding-left:0}.back{margin-left:.8em}.op.many{display:block}.op{max-height:52vh;overflow-y:auto}.rec .s{display:block;padding:6px 0;line-height:36px}.set{font-size:16px;line-height:36px}.set .s{padding:6px 0}
-#band .ln1{min-height:0;padding:8px 0 4px;font-size:16px}#band .alt{margin-left:0;flex-basis:100%;font-size:14px;line-height:36px}.go{height:44px}}
-@media (pointer:coarse){.op .o,.op .mv,.pg .vs button{min-height:44px;line-height:44px}.w{padding-block:10px;margin-block:-10px}.s{--h:48px}.pg p{padding:10px 0}}
+#band .w,#band .o .t{color:var(--bw);text-decoration-color:var(--b2)}#band .w{font-weight:600;text-underline-offset:7px}#band .q{color:var(--b2);font-weight:400}#band :focus-visible{outline-color:#fff}
+#band .w.on,#band .o.now .t{text-decoration-color:#fff}
+#band .alt{margin-left:auto;font-size:16px;line-height:24px}#band .a:not(.go){background:rgba(255,255,255,.16);color:#fff}
+#band .op{padding:14px 0 0}#band .op .n{color:var(--b2)}
+#band input{color:var(--bw);font-weight:600;width:9em;border-bottom:1px solid var(--b2)}#band input::placeholder{color:var(--b2);font-weight:400;opacity:1}#band input:focus-visible{outline:none;border-bottom:2px solid #fff}
+.st .s{grid-template-columns:var(--c1) var(--c2) minmax(0,1fr)}.ls.st .fig,.ls.st .ax{display:none}.cost.st .s{padding-bottom:14px}.cost.st .s>:not(.fig){padding-top:6px}
+.cost.st .ax{display:block}.cost.st .ax div{display:none}.cost.st .ax .lg{justify-content:flex-start}.cost.st .fig{grid-column:1/-1;height:12px;margin-top:3px;background:none}.cost.st .fig .cm{height:14px;margin-top:-7px}
+#band .ln1 .u:not(:last-child),.cost .r .u:not(:last-child){margin-right:var(--g)}.st .s>.r{white-space:normal}.st .s>.r .back{display:inline-block;margin-left:0}.tip{word-break:keep-all;overflow-wrap:anywhere}
+@media (hover:hover){.w:hover,.o:hover .t{color:var(--acc);text-decoration-color:var(--acc);text-decoration-thickness:2px}.a:hover{background:var(--navy);color:#fff}#band .w:hover,#band .o:hover .t{color:var(--bw);text-decoration-color:#fff}#band .a:hover{background:#fff;color:#10218B}#band .a.go:hover{background:#E4E8FF}}
+@media (max-width:1080px){main{padding:28px 40px}#band{padding-inline:40px}}
+@media (max-width:719px){main{padding:14px 16px 20px}#band{padding-inline:16px}.hd{font-size:20px;line-height:38px;margin-bottom:8px;gap:0 24px}.hd .nav{margin-left:0;font-size:16px;line-height:36px}.hd .w{text-underline-offset:6px}
+.ls .s{display:flex;flex-wrap:wrap;padding:4px 0;min-height:48px;line-height:38px}.ls .s>.c1{flex:0 0 172px}[lang=en] .ls .s>.c1{flex:none;margin-right:var(--g)}.ls .s.two>.c1,[lang=en] .ls .s.two>.c1{flex:0 0 100%;margin:0}.ls .s>span+.r{margin-left:var(--g);white-space:normal}.ls .s.gone>.c1{flex:none}.ls .s.two>.r{display:contents}.ls .s.two>span:nth-child(2),.ls .s.two .r>.u{margin-right:var(--g)}.ls .s.two .r>.back{flex:0 0 100%}
+.cost .s{grid-template-columns:1fr auto!important;row-gap:0;padding:8px 0 12px}.cost .s .num{padding:0}.cost .s .r{grid-column:1/-1;font-size:14px}.sub .s{padding:4px 0 8px}
+.pg{padding-left:0}.back{margin-left:.6em}.op.many{display:block}.op{max-height:52vh;overflow-y:auto}.rec .s{display:block;padding:8px 0;line-height:36px}.set{font-size:16px;line-height:38px}.set .s{padding:5px 0}
+#band .ln1{min-height:0;padding:10px 0;font-size:16px;row-gap:8px;line-height:36px}#band .alt{margin-left:0;flex-basis:100%}}
+@media (pointer:coarse){.op .o{min-height:44px;line-height:44px}.w{padding-block:10px;margin-block:-10px}.a{height:44px}.a.go{height:44px}.a.sm{height:44px;margin-block:-6px;padding:0 14px}:root{--h:50px}.pg p{padding:10px 0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-</style></head><body><div id="app"><main id="m"></main><section id="band" aria-label="新しくすること"></section></div><div class="vh" aria-live="polite" id="say"></div>
+</style></head><body><div id="app"><main id="m"></main><section id="band"></section></div><div class="vh" aria-live="polite" id="say"></div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],R=document.documentElement,esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const NOW=new Date(2026,11,25),W7='日月火水木金土',D=(m,d,y=2026)=>new Date(y,m-1,d),fd=d=>(set.日付=='1/7（木）'?`${d.getMonth()+1}/${d.getDate()}`:`${d.getMonth()+1}月${d.getDate()}日`)+`（${W7[d.getDay()]}）`,add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n),gap=d=>Math.round((d-NOW)/864e5);
-const rel=d=>{const g=gap(d);return g==0?'今日':g==1?'あした':g==2?'あさって':g>0?g+' 日後':-g+' 日前'};
-let uid=0;const N=(name,place,st='ある',who=null,due=null,memo='',log=[])=>({id:++uid,name,place,st,who,due,memo,log});
-const L='貸';
-let items=[N('カメラ 1 号','棚 A'),N('カメラ 2 号','棚 A',L,'写真班',D(1,7,2027)),N('三脚 1 号','棚 B'),N('三脚 2 号','棚 B',L,'観測班',D(12,28),'雲台のねじがゆるい。返ってきたら締める。',['12/18 に 観測班へ 貸した。','12/4 に 写真班から 返ってきた。']),N('ヘッドライト','棚 C'),N('無線機 3 台組','棚 C',L,'野外班',D(12,22)),N('テント 4 人用','倉庫',L,'野外班',D(1,10,2027)),N('寝袋 6 枚','倉庫'),N('GPS 受信機','棚 A','直',null,null,'画面が映らない。'),N('ノートパソコン','事務室',L,'実験班',D(12,29)),N('延長コード 10 m','棚 C'),N('プロジェクター','事務室'),N('脚立','倉庫'),N('双眼鏡 2 台','棚 A',L,'観測班',D(1,7,2027))];
-const notes=[{id:1,t:'三脚の返却について',d:'12/24（木）',b:['三脚 2 号は、雲台のねじがゆるんでいる。使うときは、撮る前に付け根を手で締める。','返ってきたら六角レンチで締め直す。レンチは棚 B の工具箱に入っている。']},{id:2,t:'冬休みの貸し出し',d:'12/21（月）',b:['12/29（火）から 1/4（月）までは、事務室が閉まる。この間に使うものは、12/28（月）までに取りに来てもらう。']},{id:3,t:'無線機の電池',d:'12/15（火）',b:['3 台のうち 1 台は、電池が半日しかもたない。長く使う日は、予備の電池を 2 本付けて渡す。']}];
-const people=['観測班','写真班','野外班','実験班'],places=['棚 A','棚 B','棚 C','倉庫','事務室'];
-const late=i=>i.st==L&&i.due&&i.due<NOW;
-const FL={すべて:i=>1,貸し出し中:i=>i.st==L,期限切れ:late,いま貸せる:i=>i.st=='ある'},SO={名前の順:()=>0,返す日の順:(a,b)=>(a.due||9e15)-(b.due||9e15),場所の順:(a,b)=>places.indexOf(a.place)-places.indexOf(b.place)};
-const set={画面:'明るい',日付:'1/7（木）',期限:'前の日',文字:'ふつうの'};
-const SET=[['画面','は',['明るい','暗い'],()=>['。','']],['日付','は',['1/7（木）','1月7日（木）'],()=>['と','書く。']],['期限','は',['前の日','当日の朝','知らせない'],v=>v=='知らせない'?['。','']:['に','知らせる。']],['文字','は',['ふつうの','大きい'],v=>v=='大きい'?['。','']:['','大きさ。']]];
-const S={topic:'備品',filter:'すべて',sort:'名前の順',q:null,open:null,page:null,wk:null,band:{v:'貸す'}};
-/* open: 言葉の住所。head/topic・row/3/who・band/what・set/画面 */
+const NOW=new Date(2026,11,25),D=(m,d,y=2026)=>new Date(y,m-1,d),add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n),gap=d=>Math.round((d-NOW)/864e5);
+const J7='日月火水木金土',E7=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],EM=['January','February','March','April','May','June','July','August','September','October','November','December'];
+/* ==== 役と値（土台）: 言語を持たない ==== */
+const PE={obs:['観測班','the survey team'],pho:['写真班','the photo team'],fie:['野外班','the field team'],lab:['実験班','the lab team']},PL={a:['棚 A','Shelf A'],b:['棚 B','Shelf B'],c:['棚 C','Shelf C'],s:['倉庫','the storeroom'],o:['事務室','the office']};
+let uid=0;const N=(name,place,st='in',who=null,due=null,memo=['',''],log=[])=>({id:++uid,name:[].concat(name),place,st,who,due,memo,log});
+let items=[N(['カメラ 1 号','Camera 1'],'a'),N(['カメラ 2 号','Camera 2'],'a','out','pho',D(1,7,2027)),N(['三脚 1 号','Tripod 1'],'b'),N(['三脚 2 号','Tripod 2'],'b','out','obs',D(12,28),['雲台のねじがゆるい。返ってきたら締める。','The head screw is loose. Tighten it when it comes back.'],[['lend','obs',D(12,18)],['ret','pho',D(12,4)]]),N(['ヘッドライト','Headlamp'],'c'),N(['無線機 3 台組','Radio set'],'c','out','fie',D(12,22)),N(['テント 4 人用','Tent for four'],'s','out','fie',D(1,10,2027)),N(['寝袋 6 枚','Sleeping bags',1],'s'),N(['GPS 受信機','GPS receiver'],'a','fix',null,null,['画面が映らない。','The screen stays black.']),N(['ノートパソコン','Laptop'],'o','out','lab',D(12,29)),N(['延長コード 10 m','Extension cord'],'c'),N(['プロジェクター','Projector'],'o'),N(['脚立','Stepladder'],'s'),N(['双眼鏡 2 台','Binoculars',1],'a','out','obs',D(1,7,2027))];
+const COST=[['新しい備品','New equipment',[9800,15200,6400,21000,18000]],['修理','Repairs',[7000,11000,8200,9200,12400]],['電池','Batteries',[4200,3900,5100,5600,3800]],['送料','Shipping',[1200,800,1500,900,2400]],['掃除と手入れ','Cleaning',[2100,1800,2600,3000,2000]]].map(([a,b,v],i)=>({id:'k'+i,name:[a,b],v}));
+const NOTE=[{id:'n1',d:D(12,24),t:['三脚の返却について','Returning the tripod'],b:[['三脚 2 号は、雲台のねじがゆるんでいる。使うときは、撮る前に付け根を手で締める。','返ってきたら六角レンチで締め直す。レンチは棚 B の工具箱に入っている。'],['The head screw on Tripod 2 is loose. Tighten the base by hand before you shoot.','When it comes back, use the hex key from the toolbox on Shelf B.']]},{id:'n2',d:D(12,21),t:['冬休みの貸し出し','Loans over the winter break'],b:[['12/29（火）から 1/4（月）までは、事務室が閉まる。この間に使うものは、12/28（月）までに取りに来てもらう。'],['The office is closed from Tue, Dec 29 to Mon, Jan 4. Pick up what you need by Mon, Dec 28.']]},{id:'n3',d:D(12,15),t:['無線機の電池','Radio batteries'],b:[['3 台のうち 1 台は、電池が半日しかもたない。長く使う日は、予備の電池を 2 本付けて渡す。'],['One of the three radios only lasts half a day. For long days, hand it out with two spare batteries.']]}];
+const late=i=>i.st=='out'&&i.due&&i.due<NOW,FL={all:()=>1,out:i=>i.st=='out',late,in:i=>i.st=='in'},kp=Object.keys(PL);
+const SO={name:()=>0,due:(a,b)=>(a.due||9e15)-(b.due||9e15),place:(a,b)=>kp.indexOf(a.place)-kp.indexOf(b.place)},CS={big:(a,b)=>b.now-a.now,up:(a,b)=>b.dif-a.dif,name:()=>0};
+const set={lang:'ja',theme:'light',date:0,tell:'eve',size:'n'};
+const S={topic:'items',filter:'all',sort:'name',m:4,cmp:'prev',csort:'big',q:null,open:null,page:null,wk:null,tip:true,band:{v:'lend'}};
+/* ==== 文の書き方（言語ごと）: 役のならべ方・つなぎ・動詞だけを持つ ==== */
 const is=k=>S.open==k,W=(k,t,c='')=>`<button class="w ${c} ${is(k)?'on':''}" data-w="${k}" aria-expanded="${is(k)}">${is(k)?`<span data-live>${t}</span>`:t}</button>`;
-const U=(k,t,p,c='')=>`<span class="u">${W(k,t,c)}${p}</span>`,Q=(t)=>`<span class="q">${t}</span>`;
+const U=h=>`<span class="u">${h}</span> `,A=(d,t,c='')=>`<button class="a ${c}" ${d}>${t}</button>`,yen=n=>n.toLocaleString('en-US');
+const X={
+ja:{date:d=>(set.date?`${d.getMonth()+1}月${d.getDate()}日`:`${d.getMonth()+1}/${d.getDate()}`)+`（${J7[d.getDay()]}）`,dates:['1/7（木）','1月7日（木）'],mon:m=>m+'月',money:n=>yen(n)+' 円',today:'今日',band:'新しくすること',
+ rel:g=>g==0?'今日':g==1?'あした':g==2?'あさって':g>0?g+' 日後':-g+' 日前',back1:n=>`${n} 件が返ってくる`,cnt:n=>n+' 件',has:n=>`${n} 件を 借りている`,at:n=>`${n} 件が ある`,
+ topic:{items:'備品',cost:'費用',notes:'記録',set:'設定'},filter:{all:'すべて',out:'貸し出し中',late:'期限切れ',in:'いま貸せる'},find:'名前で探す',sort:{name:'名前の順',due:'返す日の順',place:'場所の順'},cmp:{prev:'先月',avg:'ふだん'},csort:{big:'多い順',up:'増えた順',name:'名前の順'},
+ head:{items:h=>(S.q!=null?U(`名前に「${h.q}」が`)+U(W('head/filter','付く')):U(h.filter+'の'))+U(h.topic+'を')+U(h.sort+'に')+U('見ている'),cost:h=>U(h.m+'の')+U(h.topic+'を')+U(h.cmp+'と')+U('くらべて')+U(h.csort+'に')+U('見ている'),notes:h=>U(h.topic+'を')+U('新しい順に')+U('読んでいる'),set:h=>U(h.topic+'を')+U('決めている')},
+ nav:a=>a.map((x,i)=>U(x+(i<a.length-1?'や':'へ'))).join('')+U('移る'),tip:'線のある言葉を 押すと、ほかの言葉や くわしい話が 出る。塗ってある言葉を 押すと、すぐ 動く。',ok:'わかった',
+ row:{name:w=>w+'は',out:(i,s)=>[U(s.who+'が'),U(s.due+'まで')+U(s.verb('借りている'))],late:(i,s)=>[U(s.who+'が'),U(s.due+'までに')+U(s.verb('返していない'))],in:(i,s)=>[U(s.place+'に'),U(s.verb('ある'))],fix:(i,s)=>[U('修理に'),U(s.verb('出ている'))]},
+ blank:{what:'なに',who:'だれ',due:'いつ',place:'どこ'},was:t=>`${t}だった。`,none:'未定',gone:n=>[`${n}を`,'消した。'],undo:'戻す',did:{lend:'貸した。',ret:'返してもらった。',rep:'修理に 出した。',fix:'直った。',new:'加えた。'},do:{lend:'貸す',ret:'返してもらう',rep:'修理に 出す',fix:'直った',del:'消す',new:'加える'},
+ make:{lend:(s,v)=>U(s.what+'を')+U(s.who+'に')+U(s.due+'まで')+v,new:(s,v)=>U(s.name+'を')+U(s.place+'に')+v,rep:(s,v)=>U(s.what+'を')+v},else:'ほかに',usual:p=>U('いつもは')+U(p+'に')+U('ある。'),memo:'気をつけることを 書いておく',memoL:'気をつけること',log:{lend:(d,w)=>`${d}に ${w}へ 貸した。`,ret:(d,w)=>`${d}に ${w}から 返ってきた。`},prev7:'前の 7 日',next7:'次の 7 日',empty:'当てはまる備品は ない。',
+ cost:{mark:c=>'線は '+c,name:w=>w+'に',amt:a=>a+U('かかった'),dif:(c,n,s)=>s==0?U(c+'と 同じ'):U(c+'より')+U(n)+U(s>0?'多い':'少ない'),sum:'あわせて',m:(m,a)=>[m+'は',a]},note:(d,t)=>[d+'に',t+'を 書いた'],
+ set:{lang:w=>U('言葉は')+U(w+'。'),theme:w=>U('画面は')+U(w+'。'),date:w=>U('日付は')+U(w+'と')+U('書く。'),tell:w=>U('期限は')+U(w+(set.tell=='off'?'。':'に'))+(set.tell=='off'?'':U('知らせる。')),size:w=>U('文字は')+U(w+(set.size=='b'?'。':''))+(set.size=='b'?'':U('大きさ。'))},
+ opt:{theme:{light:'明るい',dark:'暗い'},tell:{eve:'前の日',day:'当日の朝',off:'知らせない'},size:{n:'ふつうの',b:'大きい'}}},
+en:{date:d=>set.date?`${d.getDate()} ${EM[d.getMonth()].slice(0,3)}`:`${E7[d.getDay()]}, ${EM[d.getMonth()].slice(0,3)} ${d.getDate()}`,dates:['Thu, Jan 7','7 Jan'],mon:m=>EM[m-1],money:n=>'¥'+yen(n),today:'Today',band:'Do something new',
+ rel:g=>g==0?'today':g==1?'tomorrow':g>0?`in ${g} days`:`${-g} days ago`,back1:n=>n+' due back',cnt:n=>String(n),has:n=>`has ${n}`,at:n=>`holds ${n}`,
+ topic:{items:'equipment',cost:'costs',notes:'notes',set:'settings'},filter:{all:'all',out:'lent-out',late:'overdue',in:'available'},find:'search by name',sort:{name:'name',due:'due date',place:'place'},cmp:{prev:'last month',avg:'an average month'},csort:{big:'highest first',up:'biggest rise first',name:'in list order'},
+ head:{items:h=>U('Showing')+(S.q!=null?U(h.topic)+U(W('head/filter','named'))+U(`“${h.q}”`):U(h.filter)+U(h.topic))+U('by '+h.sort),cost:h=>U('Showing')+U(h.m)+U(h.topic)+U('against '+h.cmp+',')+U(h.csort),notes:h=>U('Reading')+U(h.topic+',')+U('newest first'),set:h=>U('Choosing')+U(h.topic)},
+ nav:a=>U('Go to')+a.map((x,i)=>U((i&&i==a.length-1?'or ':'')+x+(i<a.length-2?',':''))).join(''),tip:'Press an underlined word to see other words or read more. Press a filled word to act right away.',ok:'Got it',
+ row:{name:(w,i)=>w+(i.name[2]?' are':' is'),out:(i,s)=>[U('with '+s.who),U('until '+s.due+',')+U(s.verb('on loan'))],late:(i,s)=>[U('with '+s.who+','),U('due '+s.due+',')+U(s.verb('overdue'))],in:(i,s)=>[U((/^[so]$/.test(i.place)?'in ':'on ')+s.place+','),U(s.verb('available'))],fix:(i,s)=>[U('away,'),U(s.verb('being repaired'))]},
+ blank:{what:'what',who:'whom',due:'when',place:'where'},was:t=>`Was ${t}.`,none:'open',gone:n=>[n,'deleted.'],undo:'Undo',did:{lend:'Lent.',ret:'Returned.',rep:'Sent to repair.',fix:'Repaired.',new:'Added.'},do:{lend:'Lend',ret:'Mark returned',rep:'Send to repair',fix:'Mark repaired',del:'Delete',new:'Add'},
+ make:{lend:(s,v)=>v+U(s.what)+U('to '+s.who)+U('until '+s.due),new:(s,v)=>v+U(s.name)+U('to '+s.place),rep:(s,v)=>v+U(s.what)},else:'Or',usual:p=>U('Usually kept')+U('on '+p+'.'),memo:'Write down anything to watch for',memoL:'Notes',log:{lend:(d,w)=>`${d}: lent to ${w}.`,ret:(d,w)=>`${d}: returned by ${w}.`},prev7:'Earlier 7 days',next7:'Next 7 days',empty:'No equipment matches.',
+ cost:{mark:c=>c,name:w=>w+' cost',amt:a=>a,dif:(c,n,s)=>s==0?U('the same as '+c):U(n)+U((s>0?'more':'less')+' than '+c),sum:'All together',m:(m,a)=>[m,a]},note:(d,t)=>[d+':',t],
+ set:{lang:w=>U('The language is')+U(w+'.'),theme:w=>U('The screen is')+U(w+'.'),date:w=>U('Dates look like')+U(w+'.'),tell:w=>U(set.tell=='off'?'Reminders are':'Remind me')+U(w+'.'),size:w=>U('The text is')+U(w+'.')},
+ opt:{theme:{light:'light',dark:'dark'},tell:{eve:'the day before',day:'on the morning it is due',off:'off'},size:{n:'normal',b:'large'}}}};
+const T=()=>X[set.lang],l=()=>set.lang=='ja'?0:1,nm=x=>esc(x.name[l()]??x.name[0]),pe=k=>PE[k][l()],pl=k=>PL[k][l()],fd=d=>T().date(d),Q=k=>`<span class="q">${T().blank[k]}</span>`;
 /* ---- 候補 ---- */
-const cnt=f=>f(1);
-function week(cur){const c=cur?add(cur,-2):NOW,s=S.wk||(c<NOW?NOW:c);S.wk=s;let h='';for(let i=0;i<7;i++){const d=add(s,i),n=items.filter(x=>!x.gone&&x.st==L&&x.due&&+x.due==+d).length;h+=O('d'+(+d),fd(d),rel(d)+(n?`、${n} 件が返ってくる`:''),cur&&+cur==+d)}return h+`<div class="mv">${s>NOW?'<button class="w" data-wk="-7">前の 7 日</button>':''}<button class="w" data-wk="7">次の 7 日</button></div>`}
-const O=(v,t,n='',now=false)=>`<button class="o ${now?'now':''}" data-o="${esc(v)}" data-t="${esc(t)}" ${now?'aria-current="true"':''}><span class="t">${esc(t)}</span>${n?`<span class="n">${n}</span>`:''}</button>`;
-function opts(k){const [a,b,c]=k.split('/'),al=items.filter(i=>!i.gone);
- if(a=='head'){if(b=='topic')return ['備品','記録','設定'].map(t=>O(t,t,'',t==S.topic)).join('');if(b=='filter')return Object.keys(FL).map(t=>O(t,t,al.filter(FL[t]).length+' 件',!S.q&&t==S.filter)).join('')+O('?','名前で探す');return Object.keys(SO).map(t=>O(t,t,'',t==S.sort)).join('')}
- if(a=='set')return SET.find(x=>x[0]==b)[2].map(t=>O(t,t,'',t==set[b])).join('');
+const O=(v,t,n='',now=false)=>`<button class="o ${now?'now':''}" data-o="${esc(v)}" data-t="${esc(t)}" ${now?'aria-current="true"':''}><span class="t">${esc(t)}</span>${n?`<span class="n">${n}</span>`:''}</button>`,OL=(o,cur,n)=>Object.keys(o).map(k=>O(k,o[k],n?n(k):'',k==cur)).join('');
+function week(cur){const c=cur?add(cur,-2):NOW,s=S.wk||(c<NOW?NOW:c);S.wk=s;let h='';for(let i=0;i<7;i++){const d=add(s,i),n=items.filter(x=>!x.gone&&x.st=='out'&&x.due&&+x.due==+d).length;h+=O('d'+(+d),fd(d),T().rel(gap(d))+(n?(l()?', ':'、')+T().back1(n):''),cur&&+cur==+d)}return h+`<div class="mv">${s>NOW?A('data-wk="-7"',T().prev7):''}${A('data-wk="7"',T().next7)}</div>`}
+const verbs=i=>[...(i.st=='out'?['ret']:[]),...(i.st=='in'?['lend']:[]),i.st=='fix'?'fix':'rep','del'];
+function opts(k){const [a,b,c]=k.split('/'),t=T(),al=items.filter(i=>!i.gone);
+ if(a=='head'){if(b=='topic')return OL(t.topic,S.topic);if(b=='filter')return OL(t.filter,S.q==null&&S.filter,f=>t.cnt(al.filter(FL[f]).length))+O('?',t.find);if(b=='sort')return OL(t.sort,S.sort);if(b=='cmp')return OL(t.cmp,S.cmp);if(b=='csort')return OL(t.csort,S.csort);return [4,3,2,1].map(m=>O(m,t.mon(m+8),t.money(COST.reduce((x,y)=>x+y.v[m],0)),m==S.m)).join('')}
+ if(a=='set')return b=='lang'?O('ja','日本語','',set.lang=='ja')+O('en','English','',set.lang=='en'):b=='date'?t.dates.map((x,i)=>O(i,x,'',i==set.date)).join(''):OL(t.opt[b],set[b]);
  const i=a=='row'?items.find(x=>x.id==b):S.band,s=a=='row'?c:b;
- if(s=='who')return people.map(t=>O(t,t,(n=>n?n+' 件を 借りている':'')(al.filter(x=>x.who==t&&x.st==L).length),t==i.who)).join('');
- if(s=='place')return places.map(t=>O(t,t,(n=>n?n+' 件が ある':'')(al.filter(x=>x.place==t&&x.st=='ある').length),t==i.place)).join('');
+ if(s=='who')return Object.keys(PE).map(p=>O(p,pe(p),(n=>n?t.has(n):'')(al.filter(x=>x.who==p&&x.st=='out').length),p==i.who)).join('');
+ if(s=='place')return kp.map(p=>O(p,pl(p),(n=>n?t.at(n):'')(al.filter(x=>x.place==p&&x.st=='in').length),p==i.place)).join('');
  if(s=='due')return week(i.due);
- if(s=='what')return al.filter(x=>S.band.v=='貸す'?x.st=='ある':x.st!='直').map(x=>O(x.id,x.name,'',x.id==i.what)).join('');
- if(s=='verb')return verbs(i).map(([v,t])=>O(v,t)).join('')}
-const box=(k,pad)=>is(k)?`<div class="op ${/what$/.test(k)?'many':''}" data-for="${k}" style="padding-left:${pad||0}px">${opts(k)}</div>`:'';
-const verbs=i=>[...(i.st==L?[['ret','返してもらう']]:[]),...(i.st=='ある'?[['lend','貸す']]:[]),...(i.st=='直'?[['fix','直った']]:[['rep','修理に 出す']]),['del','消す']];
-/* ---- 文を書く ---- */
-const say1=i=>{const k='row/'+i.id+'/';return i.st==L?[U(k+'who',i.who||Q('だれ'),'が'),U(k+'due',i.due?fd(i.due):Q('いつ'),late(i)?'までに':'まで')+`<span class="u">${W(k+'verb',late(i)?'返していない':'借りている',late(i)?'red':'')}</span>`]:i.st=='直'?['<span class="u">修理に</span>',`<span class="u">${W(k+'verb','出ている')}</span>`]:[U(k+'place',i.place,'に'),`<span class="u">${W(k+'verb','ある')}</span>`]};
-const X=d=>Math.max(0,Math.min(100,(gap(d)+4)/28*100)),line=(i,due=i.due)=>i.st!=L||!due?'':due<NOW?`left:${X(due)}%;width:${X(NOW)-X(due)}%`:`left:${X(NOW)}%;width:${X(due)-X(NOW)}%`;
-function row(i){if(i.gone)return `<div class="s gone" data-row="${i.id}"><span class="c1">${esc(i.name)}を</span><span class="r">消した。<button class="v w" data-undo="${i.id}">戻す</button></span></div>`;
- const [a,b]=say1(i),k='row/'+i.id,o=S.open&&S.open.startsWith(k+'/')?S.open:null,act=o||S.page==i.id;
- return `<div class="s ${act?'act ':''}${i.st==L?'two':''}" data-row="${i.id}"><span class="c1"><button class="w b ${S.page==i.id?'on':''}" data-page="${i.id}" aria-expanded="${S.page==i.id}">${esc(i.name)}</button>は</span><span>${a}</span><span class="r">${b}${i.was?`<span class="back">${i.was.t}<button class="v w" data-undo="${i.id}">戻す</button></span>`:''}</span><span class="fig" aria-hidden="true"><i class="now" style="left:${X(NOW)}%"></i>${i.st==L&&i.due?`<i class="ln ${late(i)?'lt':''}" style="${line(i)}"></i>`:''}</span></div>${o?box(o):''}${S.page==i.id?`<div class="pg"><p>${i.st=='ある'?'':`<span class="u">いつもは</span> ${U(k+'/place',i.place,'に')}<span class="u">ある。</span>`}</p>${i.st!='ある'&&is(k+'/place')?'':''}<textarea data-memo="${i.id}" rows="1" aria-label="気をつけること" placeholder="気をつけることを 書いておく">${esc(i.memo)}</textarea>${i.log.length?`<p class="past">${i.log.join('　')}</p>`:''}<div class="vs">${verbs(i).map(([v,t])=>`<button class="v" data-do="${v}/${i.id}">${t}</button>`).join('')}</div></div>`.replace('<p></p>',''):''}`}
-function head(){const o=S.open&&S.open.startsWith('head/')?S.open:null,ot=['備品','記録','設定'].filter(t=>t!=S.topic),nav=`<span class="nav"><span class="u"><button class="w" data-topic="${ot[0]}">${ot[0]}</button>や</span><span class="u"><button class="w" data-topic="${ot[1]}">${ot[1]}</button>へ</span><span class="u">移る</span></span>`;
- const s=S.topic=='備品'?(S.q!=null?`<span class="u">名前に「<input id="q" value="${esc(S.q)}" aria-label="名前に含む言葉">」が</span><span class="u">${W('head/filter','付く')}</span>`:U('head/filter',S.filter,'の'))+U('head/topic','備品','を')+U('head/sort',S.sort,'に')+'<span class="u">見ている</span>':S.topic=='記録'?U('head/topic','記録','を')+'<span class="u">新しい順に</span><span class="u">読んでいる</span>':U('head/topic','設定','を')+'<span class="u">決めている</span>';
- return `<h1 class="hd" style="font-weight:400"><span>${s}</span>${nav}</h1>${o?box(o):''}`}
-function body(){if(S.topic=='設定')return `<div class="set lsx ${S.open&&S.open.startsWith('set/')?'busy':''}">${SET.map(([n,p,v,t])=>`<div class="s ${is('set/'+n)?'act':''}"><span class="u">${n}${p}</span>${(([p,v])=>U('set/'+n,set[n],p)+(v?`<span class="u">${v}</span>`:''))(t(set[n]))}</div>${box('set/'+n)}`).join('')}</div>`;
- if(S.topic=='記録')return `<div class="rec">${notes.map(n=>`<div class="s"><span>${n.d}に</span><span><button class="w b ${S.page=='n'+n.id?'on':''}" data-page="n${n.id}" aria-expanded="${S.page=='n'+n.id}">${n.t}</button>を 書いた</span></div>${S.page=='n'+n.id?`<div class="rd">${n.b.map(t=>`<p>${t}</p>`).join('')}</div>`:''}`).join('')}</div>`;
- const l=items.map((i,x)=>[i,x]).filter(([i])=>i.gone||i.was||S.page==i.id||(S.q!=null?i.name.includes(S.q):FL[S.filter](i))).sort((a,b)=>SO[S.sort](a[0],b[0])||a[1]-b[1]).map(a=>a[0]);
- const wk=[0,7,14,21].map(n=>add(NOW,n-4));
- return `<div class="ls lsx ${S.open&&S.open.startsWith('row/')?'busy':''}"><div class="ax" aria-hidden="true"><div>${wk.map((d,i)=>i?`<span style="left:${i*25}%">${d.getMonth()+1}/${d.getDate()}</span>`:'').join('')}<span class="n" style="left:${X(NOW)}%">今日</span></div></div>${l.map(row).join('')||'<p style="padding:12px 0">当てはまる備品は ない。</p>'}</div>`}
-function band(){const b=S.band,o=S.open&&S.open.startsWith('band/')?S.open:null,wi=items.find(i=>i.id==b.what),what=U('band/what',wi?esc(wi.name):Q('なに'),'を');
- const f={貸す:what+U('band/who',b.who||Q('だれ'),'に')+U('band/due',b.due?fd(b.due):Q('いつ'),'まで'),加える:`<span class="u"><input id="nw" value="${esc(b.name||'')}" placeholder="なに" aria-label="加えるものの名前" autocomplete="off">を</span>`+U('band/place',b.place||Q('どこ'),'に'),'修理に 出す':what}[b.v],al=['貸す','加える','修理に 出す'].filter(x=>x!=b.v);
- return `${o?box(o):''}<div class="ln1">${f}<button class="go u" data-go>${b.v}</button><span class="alt"><span class="u">ほかに</span>${al.map(t=>`<span class="u"><button class="w" data-verb="${t}">${t}</button></span>`).join('')}</span></div>`}
-function render(focus){const st=$('#m').scrollTop;$('#m').innerHTML=head()+body();$('#band').innerHTML=S.topic=='備品'?band():'';$('#band').hidden=S.topic!='備品';$('#m').scrollTop=st;R.classList.toggle('dark',set.画面=='暗い');R.classList.toggle('big',set.文字=='大きい');
- const op=$('.op');if(op){const w=$(`[data-w="${op.dataset.for}"]`),x=w.getBoundingClientRect().left-op.getBoundingClientRect().left,wd=op.scrollWidth;op.style.paddingLeft=Math.max(0,Math.min(x,op.clientWidth-240))+'px';if(op.classList.contains('many')&&innerWidth>719)op.style.paddingLeft=Math.max(0,Math.min(x,op.clientWidth-[...op.children].reduce((m,c)=>Math.max(m,c.offsetLeft+c.offsetWidth-op.offsetLeft),0)))+'px';const n=op.closest('#m');if(n){const r=op.getBoundingClientRect(),q=n.getBoundingClientRect();if(r.bottom>q.bottom)n.scrollTop+=Math.min(r.bottom-q.bottom+12,r.top-q.top-70)}}
- $$('textarea').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'});if(focus){const f=$(focus);if(f)f.focus({preventScroll:true})}}
+ if(s=='what')return al.filter(x=>S.band.v=='lend'?x.st=='in':x.st!='fix').map(x=>O(x.id,x.name[l()]??x.name[0],'',x.id==i.what)).join('');
+ return `<div class="vs" style="padding:4px 0">${verbs(i).map(v=>A(`data-do="${v}/${i.id}"`,t.do[v])).join('')}</div>`}
+const box=k=>is(k)?`<div class="op ${/what$/.test(k)?'many':''}" data-for="${k}">${opts(k)}</div>`:'',mine=p=>S.open&&S.open.startsWith(p+'/')?S.open:null;
+/* ---- 線の図 ---- */
+const XD=d=>Math.max(0,Math.min(100,(gap(d)+4)/28*100)),line=(i,due=i.due)=>i.st!='out'||!due?'':due<NOW?`left:${XD(due)}%;width:${XD(NOW)-XD(due)}%`:`left:${XD(NOW)}%;width:${XD(due)-XD(NOW)}%`,MAX=24000,qf=(v,c)=>`<span class="fig" aria-hidden="true"><i class="qt" style="width:${v/MAX*100}%"></i>${c!=null?`<i class="cm" style="left:${c/MAX*100}%"></i>`:''}</span>`;
+/* ---- 画面 ---- */
+function row(i){const t=T(),k='row/'+i.id;if(i.gone){const g=t.gone(nm(i));return `<div class="s gone" data-row="${i.id}"><span class="c1">${g[0]}</span><span class="r">${U(g[1])}${A(`data-undo="${i.id}"`,t.undo,'sm')}</span></div>`}
+ const s={who:W(k+'/who',i.who?pe(i.who):Q('who')),due:W(k+'/due',i.due?fd(i.due):Q('due')),place:W(k+'/place',pl(i.place)),verb:v=>W(k+'/verb',v,late(i)?'red':'')},[a,b]=t.row[late(i)?'late':i.st](i,s),o=mine(k),on=S.page==i.id;
+ return `<div class="s ${o||on?'act ':''}${i.st=='out'?'two':''}" data-row="${i.id}"><span class="c1">${t.row.name(`<button class="w b ${on?'on':''}" data-page="${i.id}" aria-expanded="${on}">${nm(i)}</button>`,i)}</span><span>${a}</span><span class="r">${b}${i.was?`<span class="back">${i.was.t()}${A(`data-undo="${i.id}"`,t.undo,'sm')}</span>`:''}</span><span class="fig" aria-hidden="true"><i class="now" style="left:${XD(NOW)}%"></i>${i.st=='out'&&i.due?`<i class="ln ${late(i)?'lt':''}" style="${line(i)}"></i>`:''}</span></div>${o?box(o):''}${on?`<div class="pg">${i.st=='in'?'':`<p>${t.usual(`<span class="d">${pl(i.place)}</span>`)}</p>`}<textarea data-memo="${i.id}" rows="1" aria-label="${t.memoL}" placeholder="${t.memo}">${esc(i.memo[l()])}</textarea>${i.log.length?`<p class="past">${i.log.map(([v,w,d])=>t.log[v](fd(d),pe(w))).join('　')}</p>`:''}<div class="vs">${verbs(i).map(v=>A(`data-do="${v}/${i.id}"`,t.do[v])).join('')}</div></div>`:''}`}
+function head(){const t=T(),h={topic:W('head/topic',t.topic[S.topic]),filter:W('head/filter',t.filter[S.filter]),sort:W('head/sort',t.sort[S.sort]),m:W('head/m',t.mon(S.m+8)),cmp:W('head/cmp',t.cmp[S.cmp]),csort:W('head/csort',t.csort[S.csort]),q:`<input id="q" value="${esc(S.q||'')}" aria-label="${t.find}">`},o=mine('head');
+ return `<h1 class="hd"><span>${t.head[S.topic](h)}</span><span class="nav">${t.nav(Object.keys(t.topic).filter(x=>x!=S.topic).map(x=>`<button class="w" data-topic="${x}">${t.topic[x]}</button>`))}</span></h1>${o?box(o):''}${S.tip?`<div class="tip"><span>${t.tip}</span>${A('data-got',t.ok)}</div>`:''}`}
+function body(){const t=T();
+ if(S.topic=='set')return `<div class="set ${mine('set')?'busy':''}">${['lang','theme','date','tell','size'].map(k=>`<div class="s ${is('set/'+k)?'act':''}">${t.set[k](W('set/'+k,k=='lang'?(l()?'English':'日本語'):k=='date'?t.dates[set.date]:t.opt[k][set[k]]))}</div>${box('set/'+k)}`).join('')}</div>`;
+ if(S.topic=='notes')return `<div class="rec">${NOTE.map(n=>{const on=S.page==n.id,[a,b]=t.note(fd(n.d),`<button class="w b ${on?'on':''}" data-page="${n.id}" aria-expanded="${on}">${n.t[l()]}</button>`);return `<div class="s"><span>${a}</span><span>${b}</span></div>${on?`<div class="rd">${n.b[l()].map(x=>`<p>${x}</p>`).join('')}</div>`:''}`}).join('')}</div>`;
+ if(S.topic=='cost'){const ref=v=>S.cmp=='prev'?v[S.m-1]:Math.round(v.reduce((a,b)=>a+b)/v.length/100)*100,rs=COST.map((c,x)=>({c,x,now:c.v[S.m],r:ref(c.v)})).map(o=>({...o,dif:o.now-o.r})).sort((a,b)=>CS[S.csort](a,b)||a.x-b.x),sn=rs.reduce((a,b)=>a+b.now,0),sr=rs.reduce((a,b)=>a+b.r,0),cm=t.cmp[S.cmp],dn=(a,b)=>t.cost.dif(cm,`<span class="n d">${t.money(Math.abs(a-b))}</span>`,Math.sign(a-b)),amt=v=>t.cost.amt(`<span class="d">${t.money(v)}</span>`);
+  return `<div class="cost"><div class="ax"><span class="lg"><i></i>${t.cost.mark(cm)}</span><div aria-hidden="true">${[0,1,2,3].map(i=>`<span style="left:${i*25}%">${t.money(i*6000)}</span>`).join('')}</div></div>${rs.map(o=>{const on=S.page==o.c.id;return `<div class="s" data-row="${o.c.id}"><span class="c1">${t.cost.name(`<button class="w b ${on?'on':''}" data-page="${o.c.id}" aria-expanded="${on}">${nm(o.c)}</button>`)}</span><span class="num">${amt(o.now)}</span><span class="r df">${dn(o.now,o.r)}</span>${qf(o.now,o.r)}</div>${on?`<div class="sub">${o.c.v.map((v,m)=>{const [a,b]=t.cost.m(t.mon(m+8),`<span class="d">${t.money(v)}</span>`);return `<div class="s"><span class="c1">${a}</span><span class="num">${b}</span><span class="r"></span>${qf(v)}</div>`}).reverse().join('')}</div>`:''}`}).join('')}<div class="s sum"><span class="c1 d b">${t.cost.sum}</span><span class="num">${amt(sn)}</span><span class="r df">${dn(sn,sr)}</span><span></span></div></div>`}
+ const ls=items.map((i,x)=>[i,x]).filter(([i])=>i.gone||i.was||S.page==i.id||(S.q!=null?(i.name[l()]??i.name[0]).toLowerCase().includes(S.q.toLowerCase()):FL[S.filter](i))).sort((a,b)=>SO[S.sort](a[0],b[0])||a[1]-b[1]).map(a=>a[0]);
+ return `<div class="ls ${mine('row')?'busy':''}"><div class="ax" aria-hidden="true"><div>${[7,14,21].map((n,i)=>`<span style="left:${(i+1)*25}%">${(d=>l()?EM[d.getMonth()].slice(0,3)+' '+d.getDate():(d.getMonth()+1)+'/'+d.getDate())(add(NOW,n-4))}</span>`).join('')}<span class="n" style="left:${XD(NOW)}%">${t.today}</span></div></div>${ls.map(row).join('')||`<p style="padding:12px 0">${t.empty}</p>`}</div>`}
+function band(){const b=S.band,t=T(),o=mine('band'),wi=items.find(i=>i.id==b.what),s={what:W('band/what',wi?nm(wi):Q('what')),who:W('band/who',b.who?pe(b.who):Q('who')),due:W('band/due',b.due?fd(b.due):Q('due')),place:W('band/place',b.place?pl(b.place):Q('place')),name:`<input id="nw" value="${esc(b.name||'')}" placeholder="${t.blank.what}" aria-label="${t.blank.what}" autocomplete="off">`};
+ return `${o?box(o):''}<div class="ln1">${t.make[b.v](s,A('data-go',t.do[b.v],'go'))}<span class="alt">${U(t.else)}${['lend','new','rep'].filter(x=>x!=b.v).map(x=>U(A(`data-verb="${x}"`,t.do[x]))).join('')}</span></div>`}
+// 列の幅と、図を横に置けるかは、いま出ている言葉の長さから決める（言語・言葉・文字の大きさのどれが変わっても同じ決まり）
+function fit(grow){$$('.ls,.cost').forEach(c=>{const q=c.className.includes('cost'),wd=e=>{const g=document.createRange();g.selectNodeContents(e);return g.getBoundingClientRect().width},W=c.clientWidth;
+ c.classList.remove('st');c.style.setProperty('--fg','0px');
+ const all=n=>[...c.querySelectorAll(`:scope>.s>:nth-child(${n}),:scope>.sub>.s>:nth-child(${n})`)].filter(e=>!e.closest('.gone')&&!(n==3&&(e.className.includes('fig')||e.querySelector('[data-undo]')))),m=n=>Math.ceil(Math.max(0,...all(n).map(wd))),o=grow?(c.dataset.w||'0,0,0').split(',').map(Number):[0,0,0];
+ c.style.setProperty('--c1',Math.max(o[0],m(1)+24)+'px');c.style.setProperty('--c2',Math.max(o[1],m(2)+(q?44:20))+'px');
+ const w=[Math.max(o[0],m(1)+24),Math.max(o[1],m(2)+(q?44:20)),Math.max(o[2],m(3)+24)],f=Math.min(W*.42,W-w[0]-w[1]-w[2]);c.dataset.w=w;
+ c.classList.toggle('st',innerWidth<720||f<W*.28);c.style.setProperty('--fg',Math.floor(f)+'px');
+ // 戻す言葉で長くなった行は、その行の図だけ引っこめる
+ if(!q)c.querySelectorAll(':scope>.s').forEach(x=>{const u=x.querySelector('[data-undo]'),g=x.querySelector('.fig');if(g)g.style.visibility=u&&wd(u.closest('.r')||x)>W-w[0]-w[1]-f?'hidden':''})})}
+function render(focus){const st=$('#m').scrollTop;R.lang=set.lang;$('#m').innerHTML=head()+body();$('#band').innerHTML=S.topic=='items'?band():'';$('#band').hidden=S.topic!='items';$('#band').setAttribute('aria-label',T().band);R.classList.toggle('dark',set.theme=='dark');R.classList.toggle('big',set.size=='b');fit();$('#m').scrollTop=st;
+ const op=$('.op');if(op){const w=$(`[data-w="${op.dataset.for}"]`),x=w.getBoundingClientRect().left-op.getBoundingClientRect().left,nw=[...op.children].reduce((m,c)=>Math.max(m,c.offsetLeft+c.offsetWidth-op.offsetLeft),0);op.style.paddingLeft=Math.max(0,Math.min(x,op.clientWidth-nw))+'px';const n=op.closest('#m');if(n){const r=op.getBoundingClientRect(),q=n.getBoundingClientRect();if(r.bottom>q.bottom)n.scrollTop+=Math.min(r.bottom-q.bottom+12,r.top-q.top-70)}}
+ $$('textarea').forEach(a=>{a.style.height='auto';a.style.height=a.scrollHeight+'px'});if(focus){const f=$(focus);if(f)f.focus({preventScroll:true})}}
 /* ---- 動かす ---- */
-const say=t=>$('#say').textContent=t,settle=()=>{items.forEach(i=>{delete i.was;delete i.copy});items=items.filter(i=>!i.gone)};
-function keep(i,t){const c={...i};delete c.was;settle();i.was={t,c}}
-function pick(v){const k=S.open,[a,b,c]=k.split('/');S.open=null;S.wk=null;
- if(a=='head'){if(b=='topic')return go(v);if(v=='?'){S.q='';return render('#q')}if(b=='filter'){S.q=null;S.filter=v}else S.sort=v;settle();return render(`[data-w="${k}"]`)}
- if(a=='set'){set[b]=v;return render(`[data-w="${k}"]`)}
- const s=a=='row'?c:b,val=v[0]=='d'&&s=='due'?new Date(+v.slice(1)):s=='what'?+v:v;
- if(a=='band'){S.band[s]=val;const nx=need();return render(nx?`[data-w="band/${nx}"]`:'[data-go]')}
- const i=items.find(x=>x.id==b);if(s=='verb')return act(v,i);const old=s=='due'?(i.due?fd(i.due):'未定'):i[s]||'未定';if(+val===+i[s]&&s=='due'||val===i[s])return render(`[data-w="${k}"]`);keep(i,`${old}だった。`);i[s]=val;say(i.name+'を 変えた。戻せる');render(`[data-w="${k}"]`)}
-const need=()=>({貸す:['what','who','due'],加える:['name','place'],'修理に 出す':['what']}[S.band.v].find(k=>!S.band[k]));
-function act(v,i){if(v=='lend'){S.band={v:'貸す',what:i.id};S.page=null;S.open='band/who';return render('#band .o')}
- if(v=='del'){settle();i.gone=true;S.page=null;say(i.name+'を 消した。戻せる');return render(`[data-undo="${i.id}"]`)}
- keep(i,{ret:'返してもらった。',rep:'修理に 出した。',fix:'直った。'}[v]);if(v=='ret'){i.log=[`12/25 に ${i.who||'だれか'}から 返ってきた。`,...i.log];i.who=i.due=null}i.st=v=='rep'?'直':'ある';if(v=='rep')i.who=i.due=null;S.page=null;say(i.was.t+'戻せる');render(`[data-page="${i.id}"]`)}
-function go(t){S.topic=t;S.open=S.page=null;settle();render('[data-w="head/topic"]')}
+const say=t=>$('#say').textContent=t,settle=()=>{items.forEach(i=>delete i.was);items=items.filter(i=>!i.gone)};
+function keep(i,t){const c={...i,name:[...i.name],memo:[...i.memo],log:[...i.log]};delete c.was;settle();i.was={t,c}}
+function pick(v){const k=S.open,[a,b,c]=k.split('/');S.open=null;S.wk=null;const fw=`[data-w="${k}"]`;
+ if(a=='head'){if(b=='topic')return go(v);if(v=='?'){S.q='';return render('#q')}if(b=='filter'){S.q=null;S.filter=v}else S[b]=b=='m'?+v:v;S.page=null;settle();return render(fw)}
+ if(a=='set'){set[b]=b=='date'?+v:v;return render(fw)}
+ const s=a=='row'?c:b,val=s=='due'?new Date(+v.slice(1)):s=='what'?+v:v;
+ if(a=='band'){S.band[s]=val;const nx=need();return render(nx?nx=='name'?'#nw':`[data-w="band/${nx}"]`:'[data-go]')}
+ const i=items.find(x=>x.id==b),old=i[s];if(old!=null&&+val===+old&&s=='due'||val===old)return render(fw);keep(i,()=>T().was(old==null?T().none:s=='due'?fd(old):s=='who'?pe(old):pl(old)));i[s]=val;say(i.was.t()+' '+T().undo);render(fw)}
+const need=()=>({lend:['what','who','due'],new:['name','place'],rep:['what']}[S.band.v].find(k=>!S.band[k]));
+function act(v,i){S.open=null;if(v=='lend'){S.band={v:'lend',what:i.id};S.page=null;S.open='band/who';return render('#band .o')}
+ if(v=='del'){settle();i.gone=true;S.page=null;say(T().gone(i.name[l()]??i.name[0]).join(''));return render(`[data-undo="${i.id}"]`)}
+ keep(i,()=>T().did[v]);if(v=='ret'){if(i.who)i.log=[['ret',i.who,NOW],...i.log]}i.who=i.due=null;i.st=v=='rep'?'fix':'in';S.page=null;say(i.was.t());render(`[data-page="${i.id}"]`)}
+function go(t){S.topic=t;S.open=S.page=null;S.wk=null;settle();render('[data-w="head/topic"]')}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(S.open&&!e.target.closest('.op')){const k=S.open;S.open=null;S.wk=null;render(`[data-w="${k}"]`)}return}const d=b.dataset;
  if(d.w){S.wk=null;S.open=is(d.w)?null:d.w;render(`[data-w="${d.w}"]`)}
- else if(d.o!=null)pick(d.o);else if(d.wk){{const n=add(S.wk,+d.wk);S.wk=n<NOW?NOW:n}render(`[data-wk="${d.wk}"]`);if(!$(`[data-wk="${d.wk}"]`))$('[data-wk]').focus()}
- else if(d.page){const p=d.page[0]=='n'?d.page:+d.page;S.page=S.page==p?null:p;S.open=null;render(`[data-page="${d.page}"]`)}
+ else if(d.o!=null)pick(d.o);else if(d.wk){const n=add(S.wk,+d.wk);S.wk=n<NOW?NOW:n;render(`[data-wk="${d.wk}"]`);if(!$(`[data-wk="${d.wk}"]`))$('[data-wk]').focus()}
+ else if(d.page){const p=/^\d/.test(d.page)?+d.page:d.page;S.page=S.page==p?null:p;S.open=null;render(`[data-page="${d.page}"]`)}
  else if(d.do){const [v,id]=d.do.split('/');act(v,items.find(i=>i.id==id))}
- else if(d.undo){const i=items.find(x=>x.id==d.undo);if(i.gone)delete i.gone;else{const c=i.was.c;for(const k in i)delete i[k];Object.assign(i,c);if(c.fresh)items=items.filter(x=>x!=i)}say('戻した');render(`[data-page="${d.undo}"]`)}
- else if(d.topic)go(d.topic);else if(d.verb){S.band={v:d.verb};S.open=null;render(d.verb=='加える'?'#nw':'[data-w="band/what"]')}
+ else if(d.undo){const i=items.find(x=>x.id==d.undo);if(i.gone)delete i.gone;else{const c=i.was.c;for(const k in i)delete i[k];Object.assign(i,c);if(c.fresh)items=items.filter(x=>x!=i)}render(`[data-page="${d.undo}"]`)}
+ else if(d.topic)go(d.topic);else if('got' in d){S.tip=false;try{localStorage.km2tip=1}catch(e){}render('[data-w]')}else if(d.verb){S.band={v:d.verb};S.open=null;render(d.verb=='new'?'#nw':'[data-w="band/what"]')}
  else if('go' in d){const n=need(),B=S.band;if(n){if(n=='name')return $('#nw').focus();S.open='band/'+n;return render('#band .o')}
-  let i;if(B.v=='加える'){settle();i=N(B.name,B.place);i.was={t:'加えた。',c:{...i,fresh:1}};items.unshift(i)}else{i=items.find(x=>x.id==B.what);keep(i,B.v=='貸す'?'貸した。':'修理に 出した。');if(B.v=='貸す'){i.st=L;i.who=B.who;i.due=B.due}else{i.st='直';i.who=i.due=null}}
-  S.band={v:B.v};S.open=null;say(i.was.t+'戻せる');render(`[data-page="${i.id}"]`);const r=$(`[data-row="${i.id}"]`);r&&r.scrollIntoView({block:'nearest'})}});
+  let i;const v=B.v;if(v=='new'){settle();i=N([B.name],B.place);i.was={t:()=>T().did.new,c:{...i,fresh:1}};items.unshift(i)}else{i=items.find(x=>x.id==B.what);keep(i,()=>T().did[v]);if(v=='lend'){i.st='out';i.who=B.who;i.due=B.due}else{i.st='fix';i.who=i.due=null}}
+  S.band={v};S.open=null;say(i.was.t());render(`[data-page="${i.id}"]`);const r=$(`[data-row="${i.id}"]`);r&&r.scrollIntoView({block:'nearest'})}});
 /* 候補に重ねると、文がその言葉に読み替わる */
-let base=null;function pv(o){const l=$('[data-live]');if(!l)return;if(base==null)base=l.innerHTML;l.innerHTML=o?esc(o.dataset.t):base;const [a,id,s]=(S.open||'').split('/');if(a=='row'&&s=='due'){const i=items.find(x=>x.id==id),n=$(`[data-row="${id}"] .ln`);if(n)n.style.cssText=line(i,o?new Date(+o.dataset.o.slice(1)):i.due)}if(!o)base=null}
+let base=null;function pv(o){const v=$('[data-live]');if(!v)return;if(base==null)base=v.innerHTML;v.innerHTML=o?esc(o.dataset.t):base;const [a,id,s]=(S.open||'').split('/');if(a=='row'&&s=='due'){const i=items.find(x=>x.id==id),n=$(`[data-row="${id}"] .ln`);if(n)n.style.cssText=line(i,o?new Date(+o.dataset.o.slice(1)):i.due)}if(!o)base=null;fit(true)}
 document.addEventListener('pointerover',e=>{const o=e.target.closest&&e.target.closest('.o');if(e.pointerType=='mouse'){if(o)pv(o);else if(base!=null)pv(null)}});
 document.addEventListener('focusin',e=>{const o=e.target.closest('.o');if(o&&o.matches(':focus-visible'))pv(o);else if(base!=null)pv(null)});
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.memo){items.find(i=>i.id==t.dataset.memo).memo=t.value;t.style.height='auto';t.style.height=t.scrollHeight+'px'}else if(t.id=='nw')S.band.name=t.value;else if(t.id=='q'&&!e.isComposing)find(t)});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.memo){items.find(i=>i.id==t.dataset.memo).memo[l()]=t.value;t.style.height='auto';t.style.height=t.scrollHeight+'px'}else if(t.id=='nw')S.band.name=t.value;else if(t.id=='q'&&!e.isComposing)find(t)});
 const find=t=>{S.q=t.value;const p=t.selectionStart;render('#q');$('#q').setSelectionRange(p,p)};document.addEventListener('compositionend',e=>{if(e.target.id=='q')find(e.target)});
 document.addEventListener('keydown',e=>{const a=document.activeElement;if(e.key=='Escape'){if(S.open){const k=S.open;S.open=null;S.wk=null;base=null;render(`[data-w="${k}"]`)}else if(S.q!=null){S.q=null;render('[data-w="head/filter"]')}else if(S.page){const p=S.page;S.page=null;render(`[data-page="${p}"]`)}}
- else if((e.key=='ArrowDown'||e.key=='ArrowUp')&&S.open&&!/INPUT|TEXTAREA/.test(a.tagName)){const q=$$('.op .o'),x=q.indexOf(a);e.preventDefault();const n=x<0?q[Math.max(0,q.findIndex(o=>o.classList.contains('now')))]:q[x+(e.key=='ArrowDown'?1:-1)];n&&n.focus()}
- else if(e.key=='Enter'&&a.id=='nw'&&!e.isComposing){e.preventDefault();const n=need();if(n=='place'){S.open='band/place';render('#band .o')}}});
+ else if((e.key=='ArrowDown'||e.key=='ArrowUp')&&S.open&&!/INPUT|TEXTAREA/.test(a.tagName)){const q=$$('.op .o,.op .vs .a'),x=q.indexOf(a);e.preventDefault();const n=x<0?q[Math.max(0,q.findIndex(o=>o.classList.contains('now')))]:q[x+(e.key=='ArrowDown'?1:-1)];n&&n.focus()}
+ else if(e.key=='Enter'&&a.id=='nw'&&!e.isComposing){e.preventDefault();if(need()=='place'){S.open='band/place';render('#band .o')}}});
+try{if(localStorage.km2tip)S.tip=false}catch(e){}
 addEventListener('resize',()=>render());render();if(document.fonts)document.fonts.ready.then(()=>{render();R.dataset.ok=1});
 </script></body></html>
