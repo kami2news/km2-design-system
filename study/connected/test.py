@@ -10,7 +10,7 @@ def chk(n,c,x=''):
 OVER="""()=>{const o=[];if(document.documentElement.scrollWidth>innerWidth)o.push('page');for(const e of document.querySelectorAll('.pane .in')){if(e.scrollWidth>e.clientWidth+1&&e.closest('.pane').clientWidth>0)o.push(e.parentNode.id+':'+e.scrollWidth+'>'+e.clientWidth)}for(const e of document.querySelectorAll('.lh,.hd')){const p=e.closest('.pane').getBoundingClientRect();if(p.width<5)continue;for(const c of e.children){const r=c.getBoundingClientRect();if(r.width&&r.right>p.right+1)o.push(c.className+' 右')}}return o}"""
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path=exe,args=['--no-sandbox'])
+        b=await p.chromium.launch(executable_path=exe,args=['--no-sandbox'],ignore_default_args=['--hide-scrollbars'])
         async def pg(w,h,t=False):
             c=await b.new_context(viewport={'width':w,'height':h},device_scale_factor=1.5,has_touch=t,is_mobile=t,locale='ja-JP'); q=await c.new_page(); q.er=[]; q.on('pageerror',lambda e:q.er.append(str(e))); await q.goto(U); await q.wait_for_function("document.documentElement.dataset.ok"); await q.wait_for_timeout(300); return q
         for w,h,t in [(320,640,True),(360,740,True),(390,800,True),(600,900,True),(720,900,True),(820,1100,True),(1024,768,False),(1100,650,False),(1280,720,False),(1366,768,False),(1920,1000,False)]:
@@ -41,6 +41,8 @@ async def main():
         chk('選んで元の行へ',await q.evaluate("document.activeElement.dataset.field")=='place',await q.evaluate("document.activeElement.outerHTML.slice(0,80)")); await q.keyboard.press('Escape'); chk('閉じて一覧の行へ',await q.evaluate("document.activeElement.dataset.item||''")!='' )
         # 開いた行は、送っても端に残る
         q=await pg(1280,420); await q.evaluate("document.querySelector('#P1 .in').scrollTop=9999"); await q.wait_for_timeout(200); v=await q.evaluate("()=>{const r=document.querySelector('.row.on.it').getBoundingClientRect(),p=document.querySelector('#P1').getBoundingClientRect();return r.top>=p.top-1&&r.bottom<=p.bottom+1}"); chk('開いた行が残る',v)
+        # スクロールバーが場所を取っても、つながりが切れない
+        g=await q.evaluate("()=>{const p=document.querySelector('#P1 .in'),r=document.querySelector('.row.on.it').getBoundingClientRect(),n=document.querySelector('#P2').getBoundingClientRect();return [p.offsetWidth-p.clientWidth,n.left-r.right]}"); chk('スクロールバー',g[0]>0 and abs(g[1])<1,g)
         # 明暗の差
         c=await q.evaluate("""()=>{const L=h=>{const v=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]},K=(a,b)=>{const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)},o=[];for(const d of [0,1]){document.documentElement.classList.toggle('dark',!!d);const g=n=>{const v=getComputedStyle(document.documentElement).getPropertyValue(n).trim();return v.length==4?'#'+[...v.slice(1)].map(x=>x+x).join(''):v};for(const f of ['--ink','--ink2','--ink3','--acc','--red'])for(const b of ['--p0','--p1','--p2'])o.push([d,f,b,+K(g(f),g(b)).toFixed(2)]);o.push([d,'白','--navy',+K('#ffffff',g('--navy')).toFixed(2)],[d,'白','--bar',+K('#ffffff',g('--bar')).toFixed(2)])}return o}""")
         low=[x for x in c if x[3]<4.5]; chk('明暗の差',not low,low); print('いちばん低い差',min(x[3] for x in c))

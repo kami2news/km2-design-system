@@ -22,7 +22,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* 面: いま使う面がいちばん明るく、もとの面は一段ずつ沈む */
 #panes{flex:1;min-height:0;display:grid;grid-template-columns:var(--w1,100%) var(--w2,0px) var(--w3,0px);transition:grid-template-columns .24s cubic-bezier(.2,0,0,1)}
 .pane{position:relative;overflow:hidden;transition:background-color .24s}
-.pane>.in{height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--ink3) transparent}
+/* スクロールバーは左に置く。右だと、押した行と開いた面のあいだに挟まってつながりが切れる */
+.pane>.in{height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink3) 55%,transparent) transparent;direction:rtl}.pane>.in>*{direction:ltr}
 #P1{background:var(--a);container-type:inline-size}#P2{background:var(--b)}#P3{background:var(--c)}
 /* 行: KM2 の基本の部品。押すと、その行から面がつながる */
 .row{position:relative;display:flex;align-items:center;width:100%;min-height:var(--row);padding:0 16px;gap:12px;border-top:1px solid var(--line);transition:background-color .2s}
