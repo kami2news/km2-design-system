@@ -1,0 +1,50 @@
+:root{--bg:#F2F3F3;--card:#FBFBFC;--ink:#1D1F23;--ink2:#54575D;--ln:#7C8087;--rule:rgba(24,32,60,.14);--acc:#10218B;--on:#fff;--tint:#DDE1F1;--band:#10218B;--bw:#fff;--b2:#C6CDF6;--fill:rgba(255,255,255,.17);--fs:16px;--h:36px;color-scheme:light}
+:root.dark{--bg:#1C1D20;--card:#292B31;--ink:#F0F1F3;--ink2:#A9ADB5;--ln:#7F848E;--rule:rgba(230,235,255,.15);--acc:#B3BDFF;--on:#14173A;--tint:#343B66;--band:#16237A;color-scheme:dark}
+:root.big{--fs:19px;--h:42px}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{font:var(--fs)/1.5 "KM2 Sans","Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%;overflow:hidden;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+button,input{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;border-radius:0;letter-spacing:inherit}
+button,[data-pick]{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus{outline:none}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* 見本を切り替える行。KM2 の一部ではない */
+#demo{display:flex;align-items:center;gap:4px 20px;min-height:34px;padding:0 24px;font-size:13px;line-height:20px;color:var(--ink2);white-space:nowrap}
+#demo button{min-height:34px;color:var(--ink2)}#demo button[aria-pressed=true]{color:var(--ink);font-weight:600}#demo button:last-child{margin-left:auto}
+/* アプリの中身を入れる場所 */
+#slot{position:relative;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}#in{min-height:100%;display:grid}
+[data-pick][data-on]{outline:3px solid var(--acc);outline-offset:2px}.pv [data-pick][data-on]{outline-style:dashed}g[data-pick][data-on],.pv g[data-pick][data-on]{outline:none}
+/* 印は 2 つ。線 = 開く、塗り = すぐ動く */
+.t{text-decoration:underline solid var(--ln) 1px;text-underline-offset:5px;text-decoration-skip-ink:none}
+.a,.c,.sb{display:inline-flex;align-items:center;justify-content:center;min-height:var(--h);padding:0 12px;background:var(--tint);color:var(--acc);font-weight:600;border-radius:3px;white-space:nowrap}
+.a.go{background:var(--acc);color:var(--on);min-height:44px;padding:0 22px}
+/* どこにでも置ける操作の部品: 増やす減らす・選ぶ・数を書く */
+.st{display:inline-flex;align-items:center}.sb{width:calc(var(--h) + 4px);padding:0;font-size:1.25em;font-weight:400;line-height:1}.sb:disabled{color:var(--ln);cursor:default}.vv{min-width:5em;min-height:var(--h);text-align:center;font-weight:600;padding:0 8px;white-space:nowrap}.vv.ro{min-width:0;text-align:left;padding:0;display:inline-flex;align-items:center}
+.c{touch-action:pan-y}#card .c{touch-action:none}.ch{display:inline-flex;flex-wrap:wrap;gap:4px}.c{font-weight:400}.c small{color:var(--ink2);font-size:.8125em;margin-left:.5em}.c[aria-pressed=true]{background:var(--acc);color:var(--on);font-weight:600}.c[aria-pressed=true] small{color:inherit}.c.see{outline:2px dashed var(--acc);outline-offset:-2px}
+.ty{min-height:var(--h);width:7.5em;padding:0 8px;border:1px solid var(--ln);border-radius:3px;font-weight:600;text-align:right;background:var(--card)}
+/* 手元: 触ったものの、すぐ横に出る */
+#card{position:fixed;z-index:5;left:0;top:0;width:max-content;max-width:min(400px,calc(100vw - 24px));background:var(--card);border:1px solid var(--acc);border-radius:4px;padding:8px 14px 12px}#card:empty{display:none}
+#card h2{display:flex;align-items:center;gap:0 14px;font-size:1em;font-weight:600;min-height:var(--h);white-space:nowrap}#card h2 i{flex:1}#card h2 .ro{font-size:.875em;font-weight:400;color:var(--ink2)}#card h2 .a{font-size:.875em;min-height:calc(var(--h) - 4px)}#card h2 [data-off],#card h2 .try{font-size:.875em;font-weight:400;min-height:var(--h);min-width:3em;text-align:right;color:var(--acc);display:inline-flex;align-items:center;justify-content:flex-end}
+.f{display:grid;grid-template-columns:minmax(4.4em,max-content) 1fr;align-items:center;justify-items:start;gap:4px 12px;padding:3px 0}.f>span:first-child{color:var(--ink2);font-size:.875em}.f .more{grid-column:1/-1;padding:4px 0}.ac{display:flex;gap:8px;padding-top:8px}
+/* 帯: いつも同じ場所・同じ中身。選んでも変わらない */
+#edge{position:relative;background:var(--band);color:var(--bw);z-index:4}#edge :focus-visible{outline-color:#fff}
+.bar{display:flex;align-items:center;gap:0 26px;min-height:52px;padding:0 24px;white-space:nowrap}#edge .t{text-decoration-color:var(--b2)}#edge .a{background:var(--fill);color:#fff}#edge .a.go{background:#fff;color:#10218B;min-height:38px;padding:0 18px}#edge .a:disabled{background:none;color:var(--b2);font-weight:400;cursor:default}
+nav{display:flex;gap:0 20px}nav button{min-height:44px;color:var(--b2)}nav button[aria-current]{color:#fff;font-weight:600}nav button[aria-current] .t{text-decoration:none}
+.wh{display:flex;align-items:center;gap:0 20px;padding-left:26px;border-left:1px solid rgba(255,255,255,.28);min-height:28px}.wh b{font-weight:600}.wh span i{font-style:normal;color:var(--b2);margin-right:.5em}.wh button,.last{min-height:44px}
+.hs{display:flex;align-items:center;gap:8px;margin-left:auto}.last{max-width:19em;overflow:hidden;text-overflow:ellipsis;color:var(--b2);font-size:.875em;margin-right:8px}
+.last .sh{display:none}
+.dd{position:absolute;top:calc(100% + 4px);z-index:6;background:var(--card);color:var(--ink);border:1px solid var(--acc);border-radius:4px;padding:6px;min-width:220px;max-width:calc(100vw - 24px);max-height:min(420px,60vh);overflow:auto}.dd button{display:flex;gap:12px;width:100%;min-height:40px;align-items:center;padding:0 10px;border-radius:3px;white-space:nowrap}.dd button small{color:var(--ink2)}.dd button[aria-pressed=true]{font-weight:600;background:var(--tint)}.dd button.see{outline:2px dashed var(--acc);outline-offset:-2px}#edge .dd :focus-visible{outline-color:var(--ink)}
+/* どのアプリにも、作らなくても付いてくる画面 */
+.auto{padding:20px 40px 40px;max-width:1160px}.auto h2{font-size:1.25em;line-height:1.4;font-weight:600;margin-bottom:8px}
+.lr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;min-height:54px;padding:6px 0;border-bottom:1px solid var(--rule)}.lr>b{font-weight:600;flex:0 0 9.5em}.lr>span{display:inline-flex;align-items:center;gap:10px}.lr>span>i{font-style:normal;color:var(--ink2);font-size:.875em}
+/* KM2 の範囲を見せる */
+.show #slot{outline:2px dashed var(--acc);outline-offset:-8px}.tag{display:none}.show .tag{display:block;position:fixed;bottom:16px;right:20px;z-index:4;background:var(--acc);color:var(--on);font-size:13px;line-height:20px;font-weight:600;padding:2px 10px;pointer-events:none}
+@media (hover:hover){#demo button:hover{color:var(--ink)}.a:hover,.sb:not(:disabled):hover{background:var(--acc);color:var(--on)}.a.go:hover{opacity:.88}#edge .a:not(:disabled):hover{background:#fff;color:#10218B}button:hover>.t{text-decoration-color:currentColor;text-decoration-thickness:2px}.dd button:hover{background:var(--tint)}}
+@media (max-width:1180px){.last{max-width:10em}.bar{gap:0 18px}.wh{padding-left:18px;gap:0 14px}}
+/* スマホ: 帯は親指の届く下へ。手元も下に出し、触ったものを隠すときは主役をずらす */
+@media (max-width:900px){body{grid-template-rows:auto minmax(0,1fr) auto}#edge{order:3}#demo{padding:0 16px;gap:0 14px;overflow-x:auto;scrollbar-width:none}#demo span{display:none}#demo button{min-height:44px}
+ .bar{flex-wrap:wrap;padding:4px 16px;gap:0 16px;min-height:0}.wh{order:-1;flex:1 0 100%;border:0;border-bottom:1px solid rgba(255,255,255,.22);padding:4px 0;min-height:52px}.wh{flex-wrap:wrap;gap:0 14px}.wh span i{display:block;font-size:.75em;line-height:1.3;margin:0}.wh span{line-height:1.3}.wh .go{margin-left:auto}#edge .wh .go{padding:0 14px}.last .lg{display:none}.last .sh{display:inline}.last{font-size:1em;margin-right:10px}nav{gap:0 16px}.hs{gap:6px}
+ .dd{top:auto;bottom:calc(100% + 4px);left:12px!important;right:12px!important}
+ #card{top:auto;left:0;right:0;bottom:var(--eh,52px);width:auto;max-width:none;border-width:1px 0 0;border-radius:0;padding:4px 16px 8px}#in{transition:transform .16s ease-out}
+ .auto{padding:14px 16px 32px}.lr{gap:4px 20px}.lr>b{flex:1 0 100%}.lr>span>i{min-width:4.4em}#card h2{gap:0 12px;flex-wrap:wrap}}
+@media (max-width:1180px){.big .last .lg{display:none}.big .last .sh{display:inline}}@media (max-width:360px){.re{display:none!important}nav{gap:0 12px}}
+@media (pointer:coarse){:root{--h:44px}:root.big{--h:48px}#edge .a,#edge .a.go,.dd button{min-height:44px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
