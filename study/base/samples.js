@@ -2,7 +2,7 @@
 const fit=(kata,{title,main,first,seed,load,none,deep,...v},more)=>({title,first,seed,load,none,screens:[Kata[kata]({id:'main',name:main,...v})],...more});
 const tog=(k,id)=>x=>{x[k]=x[k].filter(y=>y.id!=id)},by=(l,id)=>l.find(x=>x.id==id);
 //@ 会計 =====
-APPS.pan={title:'注文',load:net('品物を読んでいます','売上を読んでいます','つりせんを確かめています'),first:()=>({n:Object.fromEntries(PAN.map(p=>[p[0],0])),cash:0,sales:SALES}),
+APPS.pan={title:'注文',app:'パン屋の会計',load:net('品物を読んでいます','売上を読んでいます','つりせんを確かめています'),first:()=>({n:Object.fromEntries(PAN.map(p=>[p[0],0])),cash:0,sales:SALES}),
  seed:[[s=>{s.n.an=1},'あんパンを 1 つ入れた','9:02'],[s=>{s.n.kuro=1},'クロワッサンを 1 つ入れた','9:02'],[s=>{s.n.an=2},'あんパンを 2 つにした','9:02'],[s=>{s.n.cof=1},'コーヒーを 1 つ入れた','9:03'],[s=>{s.cash=1000},'お預かりを 1,000 円にした','9:03']],
  screens:[Kata.list({id:'main',name:'会計',icon:'calculator',look:'card',of:()=>PAN,key:p=>p[0],group:p=>KD.find(k=>k[2].includes(p))[0],color:g=>KD.find(k=>k[0]==g)[1],
   show:(p,s)=>({t:p[1],b:yen(p[2]),c:s.n[p[0]]}),on:'add',add:(p,s)=>({said:`${p[1]}を ${s.n[p[0]]+1} つにした`,key:p[0]+'|数',set:x=>{x.n[p[0]]++}}),
@@ -32,7 +32,7 @@ APPS.mail={title:'メール',list:false,first:()=>({m:ML}),load:net('つない�
 //@ やりとり =====
 const last=r=>r.m[r.m.length-1],now2=a=>fresh(H[a],H[a].cur).s,away2=id=>S.app!='talk'||arg()!=id;
 function answer(){const k=1000*(window.FAST||1);arrive('talk',x=>{const r=by(x.r,'lib');r.gen=1;r.m.push({i:'g'+(x.nx=(x.nx||0)+1),by:'丸川図書室',t:'',h:clock()});if(away2('lib'))r.un=1});let n=0;const f=()=>{if(!by(now2('talk').r,'lib').gen)return;n++;arrive('talk',x=>{const r=by(x.r,'lib');last(r).t=ANS.slice(0,n).join('\n');if(n==ANS.length)r.gen=0});if(n<ANS.length)setTimeout(f,1.1*k)};setTimeout(f,.9*k)}
-APPS.talk={title:'やりとり',list:false,first:()=>({r:TK.map(([id,n,w,m,un])=>({id,n,w,un,ring:'知らせる',m:m.map((x,i)=>({i:id+i,by:x[0],t:x[1],h:x[2]}))}))}),load:net('つないでいます','新しい言葉を読んでいます'),
+APPS.talk={title:'やりとり',app:'メッセージ',list:false,first:()=>({r:TK.map(([id,n,w,m,un])=>({id,n,w,un,ring:'知らせる',m:m.map((x,i)=>({i:id+i,by:x[0],t:x[1],h:x[2]}))}))}),load:net('つないでいます','新しい言葉を読んでいます'),
  come:()=>arrive('talk',x=>{const r=by(x.r,'hara');r.m.push({i:'c'+(x.nx=(x.nx||0)+1),by:'原',t:'バスの席の表、作っておいたよ。窓側がいい人を教えて',h:clock()});if(away2('hara'))r.un++},'原さんから届いた'),
  screens:[Kata.list({id:'rooms',name:'やりとり',icon:'chat',unit:'人',n:s=>sm(s.r.map(r=>r.un)),of:s=>s.r,show:r=>({t:r.n,b:last(r).t.split('\n')[0]||'書いています',c:r.un,e:last(r).h,u:r.un}),on:'open room',
   top:s=>{const u=s.r.filter(r=>r.un);return {name:u.length?`${u.length} つに新しい言葉`:'新しい言葉はありません',sub:u.map(r=>r.n).join('、')||`${s.r.length} つのやりとり`,acts:u.length?[{name:`${u[0].n}を開く`,open:'room',id:u[0].id}]:[]}}})],
@@ -55,7 +55,7 @@ APPS.music={title:'音楽',list:false,first:()=>({q:['water1','water2','water3',
   top:(s,l,i)=>({name:dsc(i).t,sub:`${dsc(i).by}、${l.length} 曲 ${hms(len(l))}`,acts:[{name:'このレコードを流す',turn:1,set:x=>play(x,l.map(t=>t.id),0)}]})})}};
 //@ 布の店 =====
 const fb=i=>by(FB,i),kind=f=>f.p=='水玉'?'水玉':/しま/.test(f.p)?'しま':/格子|市松/.test(f.p)?'格子':f.p=='無地'?'無地':'和の柄',inC=s=>FB.filter(f=>s.n[f.id]),csum=s=>sm(inC(s).map(f=>f.y*s.n[f.id])),SHIP={'家に届ける':600,'店で受け取る':0},cut=(f,s)=>num('長さ',s.n[f.id]||0,{max:10,by:.5,u:'m',none:'なし',say:n=>n?`${f.n}を ${n} m にした`:`${f.n}をかごから出した`},(x,n)=>{if(n)x.n[f.id]=n;else delete x.n[f.id]});
-APPS.shop={title:'布',list:false,first:()=>({n:{},how:'家に届ける',no:0}),seed:[[s=>{s.n.f0=1.5},'青海波・藍を 1.5 m にした','14:02']],load:net('布の一覧を読んでいます','残りの長さを確かめています'),
+APPS.shop={title:'布',app:'布の店',list:false,first:()=>({n:{},how:'家に届ける',no:0}),seed:[[s=>{s.n.f0=1.5},'青海波・藍を 1.5 m にした','14:02']],load:net('布の一覧を読んでいます','残りの長さを確かめています'),
  screens:[Kata.list({id:'cloths',name:'布',icon:'grid',look:'tile',ratio:'7/6',hint:'布を押すと、長さを決めてかごに入れられます',of:()=>FB,show:(f,s)=>({t:f.n,b:`${f.m}、1 m ${yen(f.y)}`,pic:cloth(f,'t',22),c:s.n[f.id]?s.n[f.id]+' m':''}),info:f=>[['素材',f.m+' 100%'],['幅',f.w+' cm'],['1 m',yen(f.y)]],vals:(f,s)=>[cut(f,s)],acts:f=>[{name:'実物に近い大きさで見る',open:'cloth',id:f.id}],
   sift:[{k:'色',at:'fc',opts:Object.keys(HU),is:(f,t)=>f.c==t},{k:'柄',at:'fp',opts:['無地','しま','格子','水玉','和の柄'],is:(f,t)=>kind(f)==t},{k:'素材',at:'fm',opts:['綿','麻','毛','絹'],is:(f,t)=>f.m==t}],
   top:(s,l)=>{const c=inC(s).length,w=['fc','fp','fm'].flatMap(k=>s[k]||[]);return {name:`${l.length} 種の布`,sub:w.length?`${FB.length} 種のうち、${w.join('・')}`:'50 cm きざみで切ります',note:c?`<p class="tr"><span>かご ${c} 種</span><b>${yen(csum(s))}</b></p>`:'',acts:c?[{name:'かごを見る',view:'cart'}]:[]}}}),
@@ -66,18 +66,18 @@ APPS.shop={title:'布',list:false,first:()=>({n:{},how:'家に届ける',no:0}),
  deep:{cloth:Kata.read({name:'実物に近い大きさ',wide:1,has:(s,i)=>fb(i),show:(s,i)=>({pic:cloth(fb(i),'x',37.8)+RUL(60)+RUL(40,1)}),top:(s,i)=>{const f=fb(i),n=s.n[i]||0;return {name:f.n,sub:`${f.m} 100%、幅 ${f.w} cm、1 m ${yen(f.y)}${n?`、かごに ${n} m`:''}`,acts:n<10?[{name:n?'もう 50 cm 入れる':'1 m をかごに入れる',said:`${f.n}を ${n?n+.5:1} m にした`,key:'len'+i,set:x=>{x.n[i]=n?n+.5:1}}]:[]}}})}};
 //@ 申込書 =====
 const BED={'部屋':6000,'テント':3500},MEAL={'朝と夜':1800,'朝だけ':700,'いらない':0},ppl=s=>parseInt(s.num);
-APPS.form={title:'申し込み',first:()=>({name:'',day:'',num:'1 人',bed:'部屋',meal:'',memo:'',sent:0}),seed:[[s=>{s.num='3 人'},'人数を 3 人にした','10:12'],[s=>{s.meal='朝と夜'},'食事を朝と夜にした','10:13']],
+APPS.form={title:'申し込み',app:'冬の合宿',first:()=>({name:'',day:'',num:'1 人',bed:'部屋',meal:'',memo:'',sent:0}),seed:[[s=>{s.num='3 人'},'人数を 3 人にした','10:12'],[s=>{s.meal='朝と夜'},'食事を朝と夜にした','10:13']],
  screens:[Kata.form({id:'main',name:'申し込み',icon:'exam',title:'冬の合宿',note:'1 月 6 日までに出してください',noteSent:'届きました',sent:s=>s.sent,after:()=>({sub:'返事は 1 月 8 日までに来ます'}),
   fields:[{id:'name',n:'名前',ph:'名前を書く',max:20},{id:'day',n:'行く日',opts:['1/9（土）','1/16（土）','1/23（土）','1/30（土）']},{id:'num',n:'人数',opts:[1,2,3,4,5,6,7,8].map(n=>n+' 人')},{id:'bed',n:'泊まる所',opts:['部屋','テント']},{id:'meal',n:'食事',opts:['朝と夜','朝だけ','いらない']},{id:'memo',n:'伝えること',ph:'なくてもよい',need:0}],
   side:s=>{const n=ppl(s),b=BED[s.bed]*n,m=(MEAL[s.meal]||0)*n;return [{h:'参加費'},{t:'泊まる所',b:`${s.bed} ${yen(BED[s.bed])} × ${n} 人`,e:yen(b)},{t:'食事',b:s.meal?`${s.meal} ${yen(MEAL[s.meal])} × ${n} 人`:'まだ選んでいません',e:yen(m)},{t:'合計',e:yen(b+m),sum:1}]},
   send:s=>({name:'この内容で出す',now:'出す',soon:'出します',no:'やめて直す',wait:5,send:net('つないでいます','申し込みを送っています','届いたか確かめています'),doing:'申し込みを出しています',failed:'まだ出せていません',keep:'書いた内容は、このまま残っています',said:'申し込みを出した',wall:'申し込みは、もう届いています。',set:x=>{x.sent=1},back:{name:'取り下げを頼む',note:'相手に、取り下げの知らせが届きます',said:'申し込みを取り下げた',wall:'取り下げたあとは、もう一度出してください。',set:x=>{x.sent=0},check:{q:'申し込みを取り下げますか',facts:[['行く日',s.day],['人数',s.num]],note:'もう一度出すと、受け付けの順番が後ろになります。',yes:'取り下げる',red:1}}})})]};
 //@ ログイン =====
-APPS.gate={title:'図書室',list:false,first:()=>({id:'',pw:'',ok:0}),gate:{id:'gate',icon:'exam',on:s=>!s.ok,...Kata.form({name:'入る',title:'丸川図書室',note:'見本の合言葉は umi です',quiet:1,fields:[{id:'id',n:'利用者番号',ph:'カードの表の 4 けた',max:4},{id:'pw',n:'合言葉',secret:1}],top:(s,l)=>l.length?{name:'入ってください'}:{name:'入れます',sub:''},
+APPS.gate={title:'図書室',app:'丸川図書室',list:false,first:()=>({id:'',pw:'',ok:0}),gate:{id:'gate',icon:'exam',on:s=>!s.ok,...Kata.form({name:'入る',title:'丸川図書室',note:'見本の合言葉は umi です',quiet:1,fields:[{id:'id',n:'利用者番号',ph:'カードの表の 4 けた',max:4},{id:'pw',n:'合言葉',secret:1}],top:(s,l)=>l.length?{name:'入ってください'}:{name:'入れます',sub:''},
   send:()=>({name:'入る',now:'入る',turn:1,doing:'確かめています',failed:'入れませんでした',keep:'番号は、そのまま残っています',send:()=>net('確かめています')(()=>{}).then(()=>{if(now().pw!='umi')throw Error('番号か合言葉が違います')}),set:x=>{x.ok=1;x.pw=''}})})},
  screens:[Kata.list({id:'main',name:'借りている本',icon:'book',unit:'冊',of:()=>[['砂時計','1 月 7 日'],['海の底の地図','1 月 12 日'],['紙の歴史','1 月 12 日']].map(([t,d],i)=>({id:'b'+i,t,d})),show:(b,s)=>({t:b.t,e:b.d+'まで',m:(s.ex||[]).includes(b.id)?'延ばした':''}),acts:(b,s)=>[!(s.ex||[]).includes(b.id)&&{name:'1 週間延ばす',said:`「${b.t}」を 1 週間延ばした`,set:x=>{x.ex=[...(x.ex||[]),b.id]}}],top:(s,l)=>({name:`${l.length} 冊を借りています`,sub:'いちばん早い返す日は 1 月 7 日'})})]};
 //@ 予定 =====
 const WD=['月','火','水','木','金','土','日'],EV=[[0,1,2,'授業','化学実験',0],[1,0,1,'授業','英語',0],[1,6,3,'店番','丸川駅前書店',2],[2,3,2,'授業','地図の読み方',0],[3,6,2,'練習','ギター',1],[4,1,1,'歯医者','',3],[4,5,4,'店番','丸川駅前書店',2],[5,0,3,'畑','森さんの家',1],[6,5,2,'本を返す','丸川図書室',4]].map(([c,r,l,t,b,tone],i)=>({id:'e'+i,c,r,l,t,b,tone}));
-APPS.week={title:'予定',first:()=>({e:EV}),screens:[Kata.grid({id:'main',name:'今週',icon:'timetable',unit:'件',many:1,hint:'空いた所を押すと足せて、引くと動きます',cols:()=>WD.map((t,i)=>({t,b:'1/'+(4+i),on:i==1})),rows:()=>[...Array(12).keys()].map(h=>h+8+':00'),at:'e',move:1,add:{name:'予定を足す',said:'予定を足した',make:()=>({t:'新しい予定',tone:0})},
+APPS.week={title:'予定',first:()=>({e:EV}),screens:[Kata.grid({id:'main',name:'今週',icon:'timetable',unit:'件',many:1,hint:'空いた所を押すと足せて、引くと動きます',cols:()=>WD.map((t,i)=>({t,b:'1/'+(4+i),on:i==1})),rows:()=>[...Array(12).keys()].map(h=>h+8+':00'),at:'e',move:1,axis:['曜日','時刻'],when:e=>`${e.r+8}:00〜${e.r+e.l+8}:00`,add:{name:'予定を足す',said:'予定を足した',make:()=>({t:'新しい予定',tone:0})},
   vals:e=>[txt('名前',e.t,{max:12},(x,t)=>{by(x.e,e.id).t=t}),num('長さ',e.l,{min:1,max:Math.min(6,12-e.r),u:'時間'},(x,n)=>{by(x.e,e.id).l=n})],acts:e=>[del(e.id,'e',`${e.t}を消した`)],
   side:s=>[{h:'5 日（火）'},...s.e.filter(e=>e.c==1).sort((a,b)=>a.r-b.r).map(e=>({id:e.id,pick:e.id,t:e.t,b:e.b,e:`${e.r+8}:00〜${e.r+e.l+8}:00`}))],top:s=>{const n=s.e.filter(e=>e.c==1).sort((a,b)=>a.r-b.r)[0];return {name:n?`次は ${n.r+8}:00 の${n.t}`:'きょうは何もありません',sub:`今週は ${s.e.length} 件`}}})]};
 //@ 当番表 =====

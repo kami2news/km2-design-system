@@ -48,6 +48,23 @@ async def main():
         await q.click('#side [data-opt="~|だれから|1"]'); chk('開いたまま、左の面で絞れる',await ev("S.path.length")==1 and await q.locator('#lst .kr').count()==2 and '部屋割り' in await q.inner_text('#hd')); await q.click('#side [data-opt="~|だれから|1"]')
         await q.click('#side [data-act="*|0"]'); chk('「返事を書く」を押すと、そのまま書ける',await ev("S.path.length==1&&S.path[0].id=='m4'&&document.activeElement.matches('[data-pen]')")); await q.click('#hd [data-leave]'); y0=await ev("$('#in [data-into=\"read|m5\"]').getBoundingClientRect().top"); await q.click('#in [data-into="read|m5"]'); await q.click('#hd [data-leave]'); chk('閉じると、前と同じ所に戻る',abs(await ev("$('#in [data-into=\"read|m5\"]').getBoundingClientRect().top")-y0)<1)
         await q.click('#in [data-into="read|m1"]'); await q.click('#hd [data-act="*|0"]'); chk('しまうと、数が減って一覧に戻る',await ev("S.path.length")==0 and await ev("now().m.find(m=>m.id=='m1').box")=='done'); await q.click('[data-undo]'); chk('戻すと、開いた形に戻る',await q.is_visible('#hd') and await ev("S.path[0].id")=='m1'); await ev("leave()")
+        # 開いている行をもう一度押すと次へ。一覧の側が流れて、手は動かさなくてよい
+        for a,ids in (('mail',['m0','m1','m2','m3','m4','m5','m6']),('talk',['lib','hara','kakari'])):
+            await ev("a=>{visit(A().screens[0].id);show1(a)}",a); r=await ev("i=>{const e=[...document.querySelectorAll('#in [data-into]')].find(e=>e.dataset.into.endsWith('|'+i)).getBoundingClientRect();return [Math.min(e.x+200,600),e.y+e.height/2]}",ids[0]); await q.mouse.move(*r)
+            for i in ids: await q.mouse.click(*r); await q.wait_for_timeout(30); chk(f'{a}: 同じ所を押して {i} へ進む',await ev("([x,y,i])=>S.path[0].id==i&&document.elementFromPoint(x,y).closest('.kr').dataset.k==i",[*r,i]),await ev("S.path[0].id"))
+        await ev("show1('mail')"); await q.dblclick('#in [data-into="read|m1"]',position={'x':90,'y':20}); chk('2 回続けて押しても、行き過ぎない',await ev("S.path[0].id")=='m1'); chk('次へ、と書いてある','次へ' in await q.inner_text('#lst [aria-current]'));
+        # 次に押す所は、どのアプリでも Ctrl + Enter で押せる。戻せないことの確かめだけは、キーで決めない
+        await ev("show1('pan')"); n0=await ev("now().sales.length"); await q.keyboard.press('Control+Enter'); chk('会計: キーで会計できる',await ev("now().sales.length")==n0+1)
+        await ev("show1('form')"); await q.keyboard.press('Control+Enter'); chk('申し込み: キーで次の欄へ移る',await ev("document.activeElement.id")=='f-name'); await q.keyboard.type('山田'); await q.keyboard.press('Control+Enter'); chk('申し込み: 書いてから、続けて次の欄へ',await ev("now().name")=='山田' and await ev("!!document.activeElement.closest('[data-k=day]')"))
+        await ev("show1('shop');visit('cart')"); await q.keyboard.press('Control+Enter'); chk('注文: 確かめが出る',await q.is_visible('.blk [data-yes]')); await q.keyboard.press('Control+Enter'); chk('注文: 戻せないことは、キーでは決めない',await ev("now().no")==0 and await ev("S.jobs.length")==0); await ev("S.ask=null;render()")
+        # 送った言葉のすぐ横にも、取り消すが出る。ほかのことをすると消えて、帯の「戻す」は残る
+        await ev("show1('talk:room:hara')"); await q.fill('[data-pen]','あとで行きます'); await q.click('[data-sendpen]'); await q.wait_for_timeout(300); chk('取り消すが、言葉の横に出る',await q.locator('.ms [data-undo]').count()==1); await q.click('.ms [data-undo]'); chk('1 回で取り消せる','あとで行きます' not in await q.inner_text('.tk') and await q.locator('.ms [data-undo]').count()==0)
+        # ます目: 足すボタンがいつも見える。引かなくても、曜日と時刻を直せる
+        await ev("show1('week')"); n0=await ev("now().e.length"); await q.click('#side [data-act="*|0"]'); chk('予定を足すと、空いた所に入って名前を書ける',await ev("now().e.length")==n0+1 and await ev("document.activeElement.matches('#card [data-ask]')") and await ev("(l=>{const n=l[l.length-1];return !l.some(x=>x!=n&&x.c==n.c&&x.r<n.r+n.l&&n.r<x.r+x.l)})(now().e)")); await ev("pick('e5')"); await q.click('#card [data-opt="e5|曜日|2"]'); await q.click('#card [data-step="e5|時刻|1"]'); chk('引かなくても動かせる',await ev("(e=>[e.c,e.r].join())(now().e.find(e=>e.id=='e5'))")=='2,2'); await ev("pick(null)"); chk('枠に時刻が出る','14:00〜17:00' in await q.inner_text('#in [data-k="e2"]'))
+        # アプリの名前が出て、行き先は主役の左端からはじまる
+        for a,n in (('pan','パン屋の会計'),('mail','メール'),('week','予定'),('form','冬の合宿')):
+            await ev("a=>show1(a)",a); chk(f'{a}: アプリの名前が出る',n==await q.inner_text('.nm0')); chk(f'{a}: 行き先と主役の左端がそろう',abs(await ev("$('nav button .ic').getBoundingClientRect().x-($('#slot').getBoundingClientRect().x+28)"))<=2)
+        await ev("show1('mail')"); chk('まだ読んでいないことが、読み上げでも分かる','まだ見ていない' in await ev("$('#in .kr.un .km').textContent"))
         # 同じ名前の行が 2 つあっても、画面を替えたときに消し残らない
         await ev("show1('k_list')"); await ev("show1('mail')"); chk('消し残りがない',await q.locator('#side .rw').count()==0)
         # 土台だけ（部品と型を入れない）でも、行き先・いまの状態・次に押す所・戻す・待つ・確かめが動く

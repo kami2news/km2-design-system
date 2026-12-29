@@ -21,6 +21,7 @@ class M:
     async def xy(s,x,y): s.d+=math.dist(s.at,(x,y)); s.at=(x,y); await s.q.mouse.click(x,y); s.n+=1; await s.q.wait_for_timeout(200)
     async def sel(s,css,v):  # 開いて選ぶ欄: 開くのと選ぶので 2 回。選ぶ行までの移動は数えない（KM1 に有利な数え方）
         x,y=await s.go(css); s.d+=math.dist(s.at,(x,y)); s.at=(x,y); s.n+=2; await s.q.select_option(css,v); await s.q.wait_for_timeout(120)
+    async def again(s): await s.q.mouse.click(*s.at); s.n+=1; await s.q.wait_for_timeout(340)  # 同じ所をもう一度押す
     async def t(s,x): await s.q.keyboard.type(x); await s.q.wait_for_timeout(80)
     async def k(s,x): await s.q.keyboard.press(x); await s.q.wait_for_timeout(200)
     async def drag(s,sel,dx,dy):
@@ -55,8 +56,22 @@ async def main():
         await job('メール: 1 通を開いて、返事を書き始める','mail',f,"document.activeElement.matches('textarea')",'mail',g,"document.activeElement.matches('[data-pen]')")
         async def f(m): await m.c(li('予約した本')); await m.c(li('写真、')); await m.c(li('取り寄せ'))
         async def g(m):
-            for i in ('m1','m2','m3'): await m.c(f'[data-into="read|{i}"]')
+            await m.c('[data-into="read|m1"]')
+            if not NEAR: await m.c('#lst [aria-current]')  # 真ん中まで動かす数え方では、2 通目も一覧の真ん中へ動かす
+            else: await m.again()
+            await m.again()
         await job('メール: 続けて 3 通を読む','mail',f,f"{T}.includes('古い時計')",'mail',g,"S.path[0].id=='m3'")
+        async def f(m):
+            for t in ('予約した本','写真、','取り寄せ','ギターの弦','検針日','畑の日'): await m.c(li(t))
+        async def g(m):
+            await m.c('[data-into="read|m1"]')
+            if not NEAR: await m.c('#lst [aria-current]')
+            else: await m.again()
+            for _ in range(4): await m.again()
+        await job('（参考）続けて 6 通を読む','mail',f,f"{T}.includes('雨の予報')",'mail',g,"S.path[0].id=='m6'")
+        async def f(m): await m.c('.tiles .km1-card:has-text("メロンパン")',times=2); await m.c('.tiles .km1-card:has-text("水")'); await m.c(btn('会計する'))
+        async def g(m): await m.c('[data-tap="melon"]',times=2); await m.c('[data-tap="water"]'); await m.k('Control+Enter'); m.n+=1
+        await job('（参考）会計を Ctrl + Enter で決める','pan',f,f"{T}.includes('24 番、')",'pan',g,"now().sales.length==24")
         async def f(m):
             await m.c(btn('まとめて選ぶ'))
             for t in ('予約した本','取り寄せ','検針日'): await m.c(f'.km1-li:has-text("{t}")')
@@ -89,7 +104,7 @@ async def main():
         async def g(m): await m.c('#side [data-opt="~|色|0"]'); await m.c('#side [data-opt="~|素材|0"]'); await m.c('#in [data-pick="f11"]'); await m.c('#card [data-step="f11|長さ|1"]',times=4)
         await job('買い物: 藍の綿に絞って、2 m 入れる','shop',f,f"{T}.includes('無地・藍を 2 m 入れました')",'shop',g,"now().n.f11==2")
         async def f(m): await m.c('.say input'); await m.t('大丈夫です'); await m.c('.say button'); await m.c('.km1-toast__action')
-        async def g(m): await m.c('[data-pen]'); await m.t('大丈夫です'); await m.c('[data-sendpen]'); await m.q.wait_for_timeout(300); await m.c('[data-undo]')
+        async def g(m): await m.c('[data-pen]'); await m.t('大丈夫です'); await m.c('[data-sendpen]'); await m.q.wait_for_timeout(300); await m.c('.ms [data-undo]')
         await job('話す: 送った言葉を、すぐ取り消す','talk-hara',f,f"!{T}.includes('大丈夫です')",'talk:room:hara',g,"!now().r.find(r=>r.id=='hara').m.some(m=>m.t=='大丈夫です')")
         # 開いたときに、送らずに見える数と、主役の広さ
         see={}
