@@ -37,7 +37,7 @@ APPS.talk={title:'やりとり',list:false,first:()=>({r:TK.map(([id,n,w,m,un])=
  screens:[Kata.list({id:'rooms',name:'やりとり',icon:'chat',unit:'人',n:s=>sm(s.r.map(r=>r.un)),of:s=>s.r,show:r=>({t:r.n,b:last(r).t.split('\n')[0]||'書いています',c:r.un,e:last(r).h,u:r.un}),on:'open room',
   top:s=>{const u=s.r.filter(r=>r.un);return {name:u.length?`${u.length} つに新しい言葉`:'新しい言葉はありません',sub:u.map(r=>r.n).join('、')||`${s.r.length} つのやりとり`,acts:u.length?[{name:`${u[0].n}を開く`,open:'room',id:u[0].id}]:[]}}})],
  deep:{room:Kata.talk({name:'話す',has:(s,i)=>by(s.r,i),seen:i=>x=>{by(x.r,i).un=0},of:(s,i)=>by(s.r,i).m,marks:['見ました','ありがとう','了解'],ph:(s,i)=>i=='lib'?'本のことを聞く':`${by(s.r,i).n}に書く`,post:()=>net('送っています')(()=>{}),reply:i=>i=='lib'&&answer,
-  side:(s,i,{low})=>low?[]:[{h:'ほかのやりとり'},...s.r.map(r=>({id:r.id,t:r.n,n:r.un,e:last(r).h,into:'room|'+r.id,on:r.id==i}))],
+  side:(s,i,{low,two})=>low||two?[]:[{h:'ほかのやりとり'},...s.r.map(r=>({id:r.id,t:r.n,n:r.un,e:last(r).h,into:'room|'+r.id,on:r.id==i}))],
   top:(s,i)=>{const r=by(s.r,i);return {name:r.n,sub:r.w||'ふたりのやりとり',vals:[one('知らせ',r.ring,['知らせる','知らせない'],(x,t)=>{by(x.r,i).ring=t},{rare:1})],acts:r.gen?[{name:'答えを止める',turn:1,set:x=>{const r=by(x.r,i);r.gen=0;last(r).t+='\n（ここで止めました）'}}]:[]}}})}};
 //@ 音楽 =====
 const TR=DS.flatMap(d=>d.tr),tk=i=>by(TR,i),dsc=i=>by(DS,i),cov=i=>`<svg viewBox="0 0 200 200" aria-hidden="true">${CV[i]}</svg>`,at=s=>s.on?s.at+(Date.now()-s.t0)/1000:s.at,play=(x,q,i)=>Object.assign(x,{q,i,at:0,t0:Date.now(),on:1}),len=l=>sm(l.map(t=>t.s)),hms=n=>n>=3600?`${Math.floor(n/3600)} 時間 ${Math.round(n%3600/60)} 分`:`${Math.round(n/60)} 分`,cur=s=>s.q[s.i],nexts=s=>s.q.slice(s.i+1),skip=x=>x.i<x.q.length-1?play(x,x.q,x.i+1):Object.assign(x,{at:0,on:0,i:0});

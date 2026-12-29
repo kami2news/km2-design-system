@@ -25,17 +25,17 @@
 .pin[data-on] .pl rect{stroke:var(--acc);stroke-width:2.5}
 @media (hover:hover){.pin:hover .pl rect{stroke:var(--acc);stroke-width:2}}
 .tl{list-style:none;padding:10px 0 6px}
-.stp{display:grid;grid-template-columns:3.1em 28px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:38px;padding:2px 24px}
+.stp{display:grid;grid-template-columns:3.1em 28px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:38px;padding:2px 20px}
 .stp time,.fin time{text-align:right;font-weight:600}
 .stp i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#00757A;color:#fff;font-style:normal;font-weight:600;font-size:.9375em}
 .dark .stp i{background:#4FC3C0;color:#0B2426}
 .stp[data-on] i{background:var(--acc);color:var(--on)}
 .stp b{font-weight:600}
 .stp span{color:var(--ink2);font-size:.875em}
-.wk{position:relative;display:flex;align-items:center;gap:6px;height:24px;padding-left:calc(24px + 3.1em + 52px);color:var(--ink2);font-size:.875em}
+.wk{position:relative;display:flex;align-items:center;gap:6px;height:24px;padding-left:calc(20px + 3.1em + 52px);color:var(--ink2);font-size:.875em}
 .wk .ic{width:16px;height:16px}
-.wk:before{content:"";position:absolute;left:calc(24px + 3.543em + 25px);top:-5px;bottom:-5px;width:2px;background:#00757A;opacity:.55}
-.fin{position:relative;display:grid;grid-template-columns:3.1em 28px minmax(0,1fr);align-items:center;gap:12px;padding:8px 24px 6px}
+.wk:before{content:"";position:absolute;left:calc(20px + 3.543em + 25px);top:-5px;bottom:-5px;width:2px;background:#00757A;opacity:.55}
+.fin{position:relative;display:grid;grid-template-columns:3.1em 28px minmax(0,1fr);align-items:center;gap:12px;padding:8px 20px 6px}
 .dark .fin i{border-color:#4FC3C0!important}
 .tb.nar{padding:16px 14px}
 .nar th{padding:6px 5px}
@@ -44,7 +44,7 @@
 .fin i{width:12px;height:12px;border:3px solid #00757A;border-radius:50%;justify-self:center}
 .fin b{font-weight:400;color:var(--ink2)}
 .off{border-top:1px solid var(--line);padding:12px 0 10px}
-.off h2{padding:0 24px;font-size:.875em;font-weight:400;color:var(--ink2)}
+.off h2{padding:0 20px;font-size:.875em;font-weight:400;color:var(--ink2)}
 .off .stp{grid-template-columns:minmax(0,1fr) auto}
 .off .ic{color:var(--acc)}
 @media (hover:hover){.stp:hover,.rd:hover{background:var(--card)}}
@@ -61,7 +61,7 @@
 .b i{position:relative;display:flex;align-items:center;justify-content:center;font-style:normal;writing-mode:vertical-rl;color:#fff;font-size:14px;line-height:1.2;letter-spacing:.06em;white-space:nowrap;overflow:hidden;border-radius:2px 2px 0 0;background-image:linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,.34)),linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,.34)),linear-gradient(90deg,rgba(255,255,255,.13),rgba(255,255,255,0) 22%,rgba(0,0,0,0) 74%,rgba(0,0,0,.2));background-size:100% 1px,100% 1px,100% 100%;background-position:0 9px,0 calc(100% - 9px),0 0;background-repeat:no-repeat}
 .b[data-on]{outline-offset:0;z-index:1}
 @media (hover:hover){.b:not([data-on]):hover{outline:2px solid var(--ln);z-index:1}}
-.rd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;width:100%;padding:12px 24px;border-bottom:1px solid var(--line)}
+.rd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;width:100%;padding:12px 20px;border-bottom:1px solid var(--line)}
 .rd b{font-weight:600}
 .rd span{font-weight:600}
 .rd u{grid-column:1/-1;height:6px;background:var(--line);display:block;border-radius:1px;overflow:hidden}
@@ -87,7 +87,7 @@
 .gr i{display:block;background:color-mix(in srgb,var(--acc) 26%,var(--bg))}
 .gr .cu i{background:var(--acc)}
 .gr .un1{padding:0!important;color:var(--ink2);font-size:.875em;white-space:nowrap}
-.cb{padding:14px 24px 8px}
+.cb{padding:14px 20px 8px}
 .cb h2{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
 .cb h2 span{font-size:.8125em;font-weight:400;color:var(--ink2)}
 .cb h2 span:before{content:"";display:inline-block;width:2px;height:12px;background:var(--ink);margin-right:6px;vertical-align:-1px}

@@ -50,9 +50,7 @@ async def main():
         await job('メール: 1 通を開いて、返事を書き始める','mail',f,"document.activeElement.matches('textarea')",'mail',g,"document.activeElement.matches('[data-pen]')")
         async def f(m): await m.c(li('予約した本')); await m.c(li('写真、')); await m.c(li('取り寄せ'))
         async def g(m):
-            for i in ('m1','m2','m3'):
-                await m.c(f'[data-into="read|{i}"]'); 
-                if i!='m3': await m.c('[data-leave]')
+            for i in ('m1','m2','m3'): await m.c(f'[data-into="read|{i}"]')
         await job('メール: 続けて 3 通を読む','mail',f,f"{T}.includes('古い時計')",'mail',g,"S.path[0].id=='m3'")
         async def f(m):
             await m.c(btn('まとめて選ぶ'))
@@ -86,7 +84,7 @@ async def main():
         async def g(m): await m.c('#side [data-opt="~|色|0"]'); await m.c('#side [data-opt="~|素材|0"]'); await m.c('#in [data-pick="f11"]'); await m.c('#card [data-step="f11|長さ|1"]',times=4)
         await job('買い物: 藍の綿に絞って、2 m 入れる','shop',f,f"{T}.includes('無地・藍を 2 m 入れました')",'shop',g,"now().n.f11==2")
         async def f(m): await m.c('.say input'); await m.t('大丈夫です'); await m.c('.say button'); await m.c('.km1-toast__action')
-        async def g(m): await m.c('[data-pen]'); await m.t('大丈夫です'); await m.c('[data-sendpen]'); await m.q.wait_for_timeout(300); await m.c('[data-undo]'); await m.c('[data-counter]')
+        async def g(m): await m.c('[data-pen]'); await m.t('大丈夫です'); await m.c('[data-sendpen]'); await m.q.wait_for_timeout(300); await m.c('[data-undo]')
         await job('話す: 送った言葉を、すぐ取り消す','talk-hara',f,f"!{T}.includes('大丈夫です')",'talk:room:hara',g,"!now().r.find(r=>r.id=='hara').m.some(m=>m.t=='大丈夫です')")
         # 開いたときに、送らずに見える数と、主役の広さ
         see={}

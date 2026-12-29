@@ -33,7 +33,7 @@ const lo=()=>{const h=hist();for(let i=h.cur;i>0;i--)if(h.list[i].wall)return i;
 // 別の画面で変えたことを戻す時は、その画面へ移ってから戻す。見えない所で中身が変わらないように
 function go(i){const h=hist(),c=h.cur;if(busy())return say('送り終わるまで、戻せません');S.pv=null;S.ask=null;S.jobs.filter(j=>j.st=='count'&&j.w.app==S.app).forEach(drop);h.cur=Math.max(lo(),Math.min(h.list.length-1,i));h.list[h.cur].at=0;const e=h.list[h.cur<c?h.cur+1:h.cur],a0=A().screens[0].id;
  if(e.w&&h.cur!=c){const v=A().screens.some(x=>x.id==e.w.view)?e.w.view:a0;if((S.view!=v||pid({...e.w,view:v})!=pid(S))&&!(S.view=='list'&&v==a0&&!e.w.path.length)){S.view=v;S.path=[...e.w.path];S.sel=null}}say(h.cur?h.list[h.cur].said+'ところ':'はじめに戻した');render()}
-function undo(){const h=hist();if(busy())return say('送り終わるまで、戻せません');if(h.cur&&h.cur==lo()){pick(null);S.open='*wall';render();const b=$('.dd button');if(b)b.focus()}else go(h.cur-1)}
+function undo(){const h=hist();if(busy())return say('送り終わるまで、戻せません');if(h.cur&&h.cur==lo()){const b0=h.list[h.cur].back;if(b0&&b0.direct)return run('*',b0);pick(null);S.open='*wall';render();const b=$('.dd button');if(b)b.focus()}else go(h.cur-1)}
 const put=(key,o)=>{hist().used=1;const [id,k]=key.split('|'),t=thing(now(),id);if(t.vals.find(v=>v.k==k).turn)return turn(o.set);change(o.set,o.said||`${id=='*'?'':t.name+'の'}${k}を ${o.t}にした`,key)};
 // いまの DOM を、新しい中身に合わせて直す（作り直さないので、指とキーの位置が残る）
 function morph(a,b){if(a.nodeType!=b.nodeType||a.nodeName!=b.nodeName){a.replaceWith(b);return}
@@ -67,13 +67,15 @@ function away(){const l=S.jobs.filter(j=>!here(j)&&(j.st!='run'||j.show)),j=l.fi
  return `<div class="net">${ic(j.st=='fail'?'warning':j.st=='run'?'sync':'clock')}<b>${esc(nm)}</b><span>${j.st=='fail'?esc(a.failed||'まだ終わっていません'):j.st=='run'?esc(a.doing||a.name):`${j.left} 秒後に${esc(a.soon||a.name)}`}${l.length>1?`、ほかに ${l.length-1} 件`:''}</span>${j.st=='count'?`<button data-stop="${n}">やめる</button>`:''}<button data-see="${n}">見る</button></div>`}
 // 「いま」の面: 上に いまの状態、中に その内訳、下に 次に押す所。どのアプリでも同じ順
 const f1=v=>`<div class="f1"><i>${v.k}</i>${ctl('*',V(now(),'*|'+v.k))}</div>`,foot=w=>`${w.vals.map(f1).join('')}${w.note||''}${goBtn()}`;
+// 広い画面では、一覧から開いた中身の隣に、もとの一覧を残す（並べる型の、行の並びだけ）
+const two0=()=>{const d=deepAt(),p=d&&S.path.length==1&&A().screens.find(x=>x.id==d.v);return on()&&!low()&&innerWidth>=1160&&pane()!='full'&&p&&p.split?p:null};
 function side(){if(!on())return ['','','',''];const w0=wait0(),p=deepAt(),line=pane()!='open',par=p&&(S.path.length>1?A().deep[S.path[S.path.length-2].s].name:(A().screens.find(x=>x.id==S.view)||{}).name);
  const tools=`${p?`<button data-leave>${ic('arrow-left')}${esc(par)}</button>`:''}<button class="fd0" data-pane="${line?'open':'line'}" title="${line?'内訳を出す':'たたむ'}" aria-label="「いま」の面を${line?'ひらく':'たたむ'}">${ic(line?'chevron-right':'chevron-left')}</button>${p?`<b class="tt">${esc(whole(now()).name)}</b>`:''}${w0||gone(shown())?'':cat('tool',p)}${line||scr().wide?`<button class="ex" data-pane="full" title="主役だけにする" aria-label="主役だけにする">${ic('expand')}</button>`:''}`;
  if(w0&&(w0.show||w0.kind=='fail'))return [tools,`<h1>${esc(A().name||scr().name)}</h1>`,'',''];
  if(!w0&&!ho('narrow')&&(gone(shown())||scr().empty&&scr().empty(shown(),arg())))return [tools,`<h1>${esc(p?whole(now()).name:scr().name)}</h1>`,'',''];
  const x=ho('side',tools);if(x)return x;
  const s=shown(),w=whole(s),pv=S.pv&&S.pv.key!='in',o=pv?whole(now()):w,h=w.html||esc(w.name);
- return [tools,`<h1>${h}</h1>${pv?`<p><span class="try">試し見</span>${o.name!=w.name?'いまは '+esc(o.name):''}</p>`:`<p>${esc(w.sub||'')}</p>${scr().hint&&!hist().used?`<p class="hint">${esc(scr().hint)}</p>`:''}`}`,cat('inner',s)+(scr().side?scr().side(s,arg(),{low:low()}):''),blk('*')||ho('foot',w,line)||foot(w)]}
+ return [tools,`<h1>${h}</h1>${pv?`<p><span class="try">試し見</span>${o.name!=w.name?'いまは '+esc(o.name):''}</p>`:`<p>${esc(w.sub||'')}</p>${scr().hint&&!hist().used?`<p class="hint">${esc(scr().hint)}</p>`:''}`}`,cat('inner',s)+(scr().side?scr().side(s,arg(),{low:low(),two:!!two0()}):''),blk('*')||ho('foot',w,line)||foot(w)]}
 // 行き先。PC は 6 つまで、スマホは 3 つまで帯に並べ、残りは「ほか」に入れる
 const dest=()=>gate()?[[S.view,gate().name,gate().icon,0]]:[...A().screens.map(x=>[x.id,x.name,x.icon,x.n?x.n(now()):0]),...P.flatMap(p=>p.dests?p.dests():[]),['set','設定','settings',0]],cnt0=(n,u='件')=>n?`<em>${n}<span class="vh"> ${u}</span></em>`:'',shut=()=>low()?3:6;
 function edge(){const h=hist(),e=h.list[h.cur],o=S.open||'',d=dest(),n=shut(),ph=low(),tabs=ph?d.filter(x=>x[0]!='set').slice(0,3):d.slice(0,n),rest=d.filter(x=>!tabs.includes(x)),exp=k=>`data-more="${k}" aria-expanded="${o==k}"`,L=lo();
@@ -111,7 +113,7 @@ function need(){const x=scr();if(on()&&x.load&&x.ready&&!x.ready(now(),arg())&&!
 function setNet(n){if(S.net=='off'&&n!='off'&&S.unsent){S.sent=S.unsent;S.unsent=0;setTimeout(()=>{S.sent=0;render()},5000)}S.net=n;render();all('net',n)}
 // 奥へ進む・戻る。戻ったら、見ていた所と、開いたものに戻る
 const spot=()=>[$('#slot').scrollTop,$('#body').scrollTop],toSpot=p=>{$('#slot').scrollTop=p[0];$('#body').scrollTop=p[1]};
-function enter(s,id,from){const d=deepAt();S.ask=null;all('reset');if(d&&d.s==s)S.path[S.path.length-1]={...d,id};else S.path.push({s,id,v:S.view,from:from||S.sel,at:spot()});if(!on())S.view=A().screens[0].id;S.sel=null;if(scr().seen)hist().pt.push(scr().seen(id));pick(null);need();if(!scr().stick)toSpot([0,0]);say(whole(now()).name);const b=$('[data-leave]');if(b)b.focus({preventScroll:true})}
+function enter(s,id,from){const d=deepAt();S.ask=null;all('reset');if(d&&d.s==s)S.path[S.path.length-1]={...d,id,from:from||d.from};else S.path.push({s,id,v:S.view,from:from||S.sel,at:spot()});if(!on())S.view=A().screens[0].id;S.sel=null;if(scr().seen)hist().pt.push(scr().seen(id));pick(null);need();if(!scr().stick)toSpot([0,0]);say(whole(now()).name);const c=$('#lst [aria-current]'),b=c||$('[data-leave]');if(c)c.scrollIntoView({block:'nearest'});if(b)b.focus({preventScroll:true})}
 function leave(){S.ask=null;all('reset');const p=S.path.pop();S.view=p.v;pick(null);toSpot(p.at);const e=p.from&&$(`#in [data-pick="${p.from}"],#in [data-into$="|${p.from}"]`);if(e)e.focus({preventScroll:true})}
 function visit(v){S.view=v;S.path=[];S.ask=null;all('reset');pick(null);need();if(!scr().stick||!on())toSpot([0,0])}
 const KEYS=['data-act','data-opt','data-step','data-more','data-ask','data-tap','data-view','data-in','data-go','data-undo','data-leave','data-pane','data-yes','data-no','data-into'],mark=f=>f&&KEYS.map(k=>f.getAttribute&&f.getAttribute(k)!=null&&`[${k}="${CSS.escape(f.getAttribute(k))}"]`).find(Boolean);
@@ -119,10 +121,11 @@ const KEYS=['data-act','data-opt','data-step','data-more','data-ask','data-tap',
 function wrong(n){if(S.err)$$(`[data-ask="${S.err.key}"],[data-in="${S.err.key}"]`,n).forEach(e=>{e.classList.add('bad');if(e.nodeName=='TEXTAREA')e.textContent=S.err.v;else e.setAttribute('value',S.err.v);e.setAttribute('aria-invalid','true');e.setAttribute('aria-describedby','er');e.insertAdjacentHTML('afterend',`<p class="er" id="er">${esc(S.err.msg)}</p>`)})}
 const put2=(el,h)=>{const t=document.createElement('template');t.innerHTML=h;all('paint',t.content);wrong(t.content);kids(el,t.content)};
 function render(again){if(mute)return;all('before');while(S.path.length&&on()&&gone(now())){const p=S.path.pop();S.view=p.v;S.sel=null}
- const c=R.classList,sc=on(),pn=pane(),B=$('#body');c.toggle('dark',set.theme=='dark');c.toggle('big',set.size=='b');c.toggle('pv',!!S.pv);c.toggle('mine',sc&&!!ho('mine'));c.toggle('full',pn=='full');all('cls',c);B.className=(sc?pn=='open'?'':'line':'solo')+(B.scrollTop>40&&low()?' sc':'');R.style.setProperty('--here',sc?'var(--side)':'var(--bg)');
+ const c=R.classList,sc=on(),pn=pane(),B=$('#body');c.toggle('dark',set.theme=='dark');c.toggle('big',set.size=='b');c.toggle('pv',!!S.pv);c.toggle('mine',sc&&!!ho('mine'));c.toggle('full',pn=='full');all('cls',c);B.className=(sc?pn=='open'?'':'line':'solo')+(B.scrollTop>40&&low()?' sc':'')+(two0()?' two':'');
  const f=document.activeElement,fk=mark(f),fp=f&&f.closest&&(['#card','#edge','#side','#pen'].find(q=>f.closest(q))||'#in')+' ',sl=$('#slot'),I=$('#in');fill($('#unfull'),pn=='full'?`${wait0()||gone(shown())?'':goBtn()}<button class="a" data-pane="line">${ic('collapse')}もとの表示</button>`:'');
  const x={sc,pn,B,I,sl,C:$('#card'),ro:low()?B:sl};all('pre',x);
  side().forEach((h,i)=>put2($('.s'+i),h));const H0=i=>$('.s'+i).offsetHeight;if(low()&&H0(3))S.h3=H0(3);
+ const tw=two0(),LS=$('#lst');put2(LS,tw?tw.draw(shown(),{w:LS.clientWidth,h:LS.clientHeight,two:arg()}):'');
  const box=x.box={w:sl.clientWidth,h:!low()?sl.clientHeight:pn=='full'?B.clientHeight:Math.max(Math.round(innerHeight*.44),sc&&scr().wide?B.clientHeight-(deepAt()?H0(0):0)-H0(1)-(S.h3||0)-$('#pen').offsetHeight-(scr().side?104:0):0),low:low()};
  const st=x.st=sc?state0():null,tb=sc&&!st?cat('tail'):'';I.inert=S.jobs.some(j=>j.st=='run'&&j.show&&here(j));I.style.gridTemplateRows=tb?'1fr auto':'';put2(I,st||(sc?scr().draw(shown(),box,arg())+tb:auto()));fill($('#edge'),edge());fill(x.C,ho('card')||'');R.style.setProperty('--eh',$('#edge').offsetHeight+'px');
  I.style.paddingBottom='';if(pn=='full'&&!low()&&I.scrollHeight>sl.clientHeight+1)I.style.paddingBottom='88px';
@@ -160,7 +163,7 @@ document.addEventListener('pointerdown',e=>{clearTimeout(wait);if(e.pointerType=
 // 指は、離した時に決める（あとから届く click は数えない）
 document.addEventListener('pointerup',e=>{if(!scrub)return;scrub=null;tapAt=Date.now();const el=document.elementFromPoint(e.clientX,e.clientY),o=el&&el.closest('[data-opt]');if(o)opt(o);else preview(null)});document.addEventListener('pointercancel',()=>{if(scrub){scrub=null;preview(null)}});
 document.addEventListener('focusin',e=>{const o=e.target.closest('[data-opt]');if(o&&o.matches(':focus-visible'))preview(...want(o));else if(S.pv&&!S.pv.hold&&e.target.matches(':focus-visible'))preview(null)});
-document.addEventListener('keydown',e=>{const t=e.target,d={ArrowRight:[1,0],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowUp:[0,-1]}[e.key],o=t.closest('[data-opt],.dd button');if(ho('key',e,t,d,o))return;
+document.addEventListener('keydown',e=>{const t=e.target,d={ArrowRight:[1,0],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowUp:[0,-1]}[e.key],o=t.closest('[data-opt],.dd button');if(ho('key',e,t,d,o))return;if(d&&d[1]&&t.closest('#lst')){const l=$$('#lst .km'),n=l[l.indexOf(t.closest('.km'))+d[1]];e.preventDefault();if(n)n.click();return}
  if(e.key=='Escape'){if(S.ask){S.ask=null;return render()}if(S.typing){S.typing=false;S.pv=null}if(S.open&&S.open[0]=='*'){const k=S.open;S.open=null;S.pv=null;render();const b=$(`.bar [data-more="${k}"]`);if(b)b.focus()}else if(ho('esc')){}else if(pane()=='full'){S.pane[pkey()]='line';render()}else if(S.path.length&&on())leave()}
  else if(on()&&!t.closest('button:not([data-act]):not([data-leave]):not([data-pane]),input,textarea,[data-pick]')&&(whole(now()).acts||[]).some(a=>a.key==e.key)){e.preventDefault();run('*',whole(now()).acts.find(a=>a.key==e.key))}
  else if(d&&o){e.preventDefault();const l=$$('button',o.closest('.sg,.seg,.dd'));l[(l.indexOf(o)+d[0]+d[1]+l.length)%l.length].focus()}
