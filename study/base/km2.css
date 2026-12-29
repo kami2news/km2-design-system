@@ -1,58 +1,58 @@
-:root{--bg:#F2F3F3;--card:#FBFBFC;--ink:#1D1F23;--ink2:#54575D;--ln:#7C8087;--rule:rgba(24,32,60,.14);--acc:#10218B;--on:#fff;--tint:#DDE1F1;--band:#10218B;--bw:#fff;--b2:#C6CDF6;--fill:rgba(255,255,255,.17);--fs:16px;--h:36px;color-scheme:light}
-:root.dark{--bg:#1C1D20;--card:#292B31;--ink:#F0F1F3;--ink2:#A9ADB5;--ln:#7F848E;--rule:rgba(230,235,255,.15);--acc:#B3BDFF;--on:#14173A;--tint:#343B66;--band:#16237A;color-scheme:dark}
+:root{--bg:#F3F3F3;--side:#E8E9EC;--card:#FCFCFD;--line:#D2D5DA;--ln:#828892;--ink:#1F2126;--ink2:#555960;--acc:#10218B;--on:#fff;--tint:#E1E5F6;--band:#10218B;--b2:#C9D0F5;--fs:16px;--h:36px;color-scheme:light}
+:root.dark{--bg:#222326;--side:#1A1B1D;--card:#2D2F34;--line:#3E4148;--ln:#858A94;--ink:#F1F2F4;--ink2:#B0B4BC;--acc:#B7C0FF;--on:#12163A;--tint:#323A66;--band:#16237A;color-scheme:dark}
 :root.big{--fs:19px;--h:42px}
 *{box-sizing:border-box;margin:0}html,body{height:100%}
-body{font:var(--fs)/1.5 "KM2 Sans","Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%;overflow:hidden;display:grid;grid-template-rows:auto auto auto minmax(0,1fr)}
+body{font:var(--fs)/1.5 "KM2 Sans","Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%;overflow:hidden;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
 button,input{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;border-radius:0;letter-spacing:inherit}
 button,[data-pick]{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+h1,h2,h3{font-size:1em;font-weight:600}p{margin:0}.ic{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 :focus{outline:none}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* 見本を切り替える行。KM2 の一部ではない */
-#demo{display:flex;align-items:center;gap:4px 20px;min-height:34px;padding:0 24px;font-size:13px;line-height:20px;color:var(--ink2);white-space:nowrap}
-#demo button{min-height:34px;color:var(--ink2)}#demo button[aria-pressed=true]{color:var(--ink);font-weight:600}#demo button:last-child{margin-left:auto}
-/* アプリの中身を入れる場所 */
-#slot{position:relative;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}#in{min-height:100%;display:grid}
-[data-pick][data-on]{outline:3px solid var(--acc);outline-offset:2px}.pv [data-pick][data-on]{outline-style:dashed}g[data-pick][data-on],.pv g[data-pick][data-on]{outline:none}
-/* 印は 2 つ。線 = 開く、塗り = すぐ動く */
-.t{text-decoration:underline solid var(--ln) 1px;text-underline-offset:5px;text-decoration-skip-ink:none}
-.a,.c,.sb{display:inline-flex;align-items:center;justify-content:center;min-height:var(--h);padding:0 12px;background:var(--tint);color:var(--acc);font-weight:600;border-radius:3px;white-space:nowrap}
-.a.go{background:var(--acc);color:var(--on);min-height:44px;padding:0 22px}
-/* どこにでも置ける操作の部品: 増やす減らす・選ぶ・数を書く */
-.st{display:inline-flex;align-items:center}.sb{width:calc(var(--h) + 4px);padding:0;font-size:1.25em;font-weight:400;line-height:1}.sb:disabled{color:var(--ln);cursor:default}.vv{min-width:5em;min-height:var(--h);text-align:center;font-weight:600;padding:0 8px;white-space:nowrap}.vv.ro{min-width:0;text-align:left;padding:0;display:inline-flex;align-items:center}
-.c{touch-action:pan-y}#card .c{touch-action:none}.ch{display:inline-flex;flex-wrap:wrap;gap:4px}.c{font-weight:400}.c small{color:var(--ink2);font-size:.8125em;margin-left:.5em}.c[aria-pressed=true]{background:var(--acc);color:var(--on);font-weight:600}.c[aria-pressed=true] small{color:inherit}.c.see{outline:2px dashed var(--acc);outline-offset:-2px}
-.ty{min-height:var(--h);width:7.5em;padding:0 8px;border:1px solid var(--ln);border-radius:3px;font-weight:600;text-align:right;background:var(--card)}
-/* 手元: 触ったものの、すぐ横に出る */
-#card{position:fixed;z-index:5;left:0;top:0;width:max-content;max-width:min(480px,calc(100vw - 24px));background:var(--card);border:1px solid var(--acc);border-radius:4px;padding:8px 14px 12px}#card:empty{display:none}
-.un{align-self:center;margin-left:.2em;color:var(--ink2);font-size:.875em}#card h2{display:flex;align-items:center;gap:0 14px;font-size:1em;font-weight:600;min-height:var(--h);white-space:nowrap}#card h2 i{flex:1}#card h2 .ro{font-size:.875em;font-weight:400;color:var(--ink2)}#card h2 .a{font-size:.875em;min-height:calc(var(--h) - 4px)}#card h2 [data-off],#card h2 .try{font-size:.875em;font-weight:400;min-height:var(--h);min-width:3em;text-align:right;color:var(--acc);display:inline-flex;align-items:center;justify-content:flex-end}
-.f{display:grid;grid-template-columns:4.6em 1fr;align-items:center;justify-items:start;gap:4px 12px;padding:3px 0}.f>span:first-child{color:var(--ink2);font-size:.875em}.f .more{grid-column:1/-1;padding:4px 0}.ac{display:flex;gap:8px;padding-top:8px}
-/* 帯: いつも同じ場所・同じ中身。選んでも変わらない */
-#edge{position:relative;background:var(--band);color:var(--bw);z-index:4}#edge :focus-visible{outline-color:#fff}
-.bar{display:flex;align-items:flex-end;gap:0 26px;min-height:52px;padding:0 24px;white-space:nowrap}#edge .t{text-decoration-color:var(--b2)}#edge .a{background:var(--fill);color:#fff}#edge .a.go{background:#fff;color:#10218B;min-height:38px;padding:0 18px}#edge .a:disabled{background:none;color:var(--b2);font-weight:400;cursor:default}
-/* いまいる画面だけ、下の面と同じ色でつながる */
-nav{display:flex;gap:2px;margin-left:-4px}nav button{min-height:44px;padding:0 20px;color:#fff;border-radius:4px 4px 0 0;background:rgba(255,255,255,.13)}nav button[aria-current]{background:var(--bg);color:var(--ink);font-weight:600;font-size:1.0625em}
-/* 見出し */
-#edge{grid-row:2}#head{grid-row:3}#slot{grid-row:4}#head:empty{display:none}.hd{display:flex;align-items:center;justify-content:space-between;gap:10px 32px;padding:14px 28px 12px;min-height:84px;border-bottom:1px solid var(--rule)}.now{min-width:0}.now h1{font-size:1.875em;line-height:1.25;font-weight:600;letter-spacing:-.01em;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}.now p{color:var(--ink2);line-height:1.4;margin-top:2px;min-height:1.4em}.now p b{font-weight:400;color:var(--ink)}.now .try{font-size:.875rem;font-weight:600;line-height:1.5;letter-spacing:0;color:var(--acc);border:2px dashed var(--acc);border-radius:3px;padding:0 8px}
-.do{display:flex;align-items:center;gap:10px 20px;flex:none}.do .go{min-height:52px;font-size:1.125em}.f1{display:inline-flex;align-items:center;gap:10px}.f1 i{font-style:normal;color:var(--ink2);font-size:.875em}
-/* 割合の棒 */
-.br{display:inline-flex;align-items:center;gap:12px}.br b{font-weight:600;min-width:3em}.seg{display:inline-flex;gap:2px}.seg button{width:20px;height:var(--h);background:linear-gradient(var(--tint),var(--tint)) center/100% 16px no-repeat}.seg button.in{background-image:linear-gradient(var(--acc),var(--acc))}
-.last{min-height:44px}
-.hs{display:flex;align-items:center;gap:8px;margin-left:auto;align-self:center}.last{max-width:19em;overflow:hidden;text-overflow:ellipsis;color:var(--b2);font-size:.875em;margin-right:8px}
-.last .sh{display:none}
-.dd{position:absolute;top:calc(100% + 4px);z-index:6;background:var(--card);color:var(--ink);border:1px solid var(--acc);border-radius:4px;padding:6px;min-width:220px;max-width:calc(100vw - 24px);max-height:min(420px,60vh);overflow:auto}.dd button{display:flex;gap:12px;width:100%;min-height:40px;align-items:center;padding:0 10px;border-radius:3px;white-space:nowrap}.dd button small{color:var(--ink2)}.dd button[aria-pressed=true]{font-weight:600;background:var(--tint)}.dd button.see{outline:2px dashed var(--acc);outline-offset:-2px}#edge .dd :focus-visible{outline-color:var(--ink)}
+#demo{display:flex;align-items:center;gap:4px 20px;min-height:32px;padding:0 24px;font-size:13px;line-height:20px;color:var(--ink2);white-space:nowrap}
+#demo button{min-height:32px;color:var(--ink2)}#demo button[aria-pressed=true]{color:var(--ink);font-weight:600}#demo button:last-child{margin-left:auto}
+/* 帯: 行き先と「戻す」だけ。何を触っても変わらない */
+#edge{position:relative;background:var(--band);color:#fff;z-index:4}#edge :focus-visible{outline-color:#fff;outline-offset:-3px}
+.bar{display:flex;align-items:flex-end;min-height:52px;padding:0 24px 0 16px;white-space:nowrap}
+nav{display:flex}nav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;color:var(--b2);border-radius:4px 4px 0 0}nav button[aria-current]{background:var(--here);color:var(--ink);font-weight:600}nav button[aria-current] .ic{color:var(--acc)}
+.hs{display:flex;align-items:center;gap:4px;margin-left:auto;align-self:center}.hs button{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:4px}.hs button:disabled{opacity:.45;cursor:default}.last{color:var(--b2);font-size:.875em}.last span{max-width:22em;overflow:hidden;text-overflow:ellipsis}.last .sh{display:none}
+.dd{position:absolute;top:calc(100% + 4px);z-index:6;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px;box-shadow:0 6px 20px rgba(16,24,60,.2);padding:4px;min-width:260px;max-width:calc(100vw - 24px);max-height:min(420px,60vh);overflow:auto}.dd button{display:flex;gap:14px;width:100%;min-height:40px;align-items:center;padding:0 12px;border-radius:3px;white-space:nowrap}.dd button small{color:var(--ink2);font-size:.875em;min-width:2.6em;text-align:right}.dd button[aria-pressed=true]{font-weight:600;background:var(--tint)}.dd button.see{outline:2px dashed var(--acc);outline-offset:-2px}#edge .dd :focus-visible{outline-color:var(--ink)}
+/* 左が「いま」の面、右がアプリの主役 */
+#body{display:grid;grid-template-columns:344px minmax(0,1fr);min-height:0;overflow:hidden}.big #body{grid-template-columns:400px minmax(0,1fr)}#body.solo{grid-template-columns:minmax(0,1fr)}#body.solo #side{display:none}
+#side{background:var(--side);display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.s1{padding:20px 24px 16px}.s1 h1{font-size:1.75em;line-height:1.3;letter-spacing:-.005em;font-feature-settings:"palt"}.s1 h1 strong{font-size:1.45em;font-weight:600;margin-left:.3em;line-height:1.15}.s1 p{color:var(--ink2);font-size:.9375em;margin-top:4px;min-height:1.5em}.s1 .hint{color:var(--ink)}
+.try{display:inline-block;font-weight:600;font-size:.8125rem;line-height:20px;color:var(--acc);border:1px dashed var(--acc);border-radius:3px;padding:0 7px;margin-right:8px}
+.s2{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;border-top:1px solid var(--line)}.s2:empty{border:0}
+.s3{padding:14px 24px 20px;border-top:1px solid var(--line);display:grid;gap:12px}.s3:empty{display:none}.s3 .f1{display:grid;gap:6px}.s3 .f1>i{font-style:normal;color:var(--ink2);font-size:.875em}.s3 .sg{display:flex}.s3 .c{flex:1 1 auto;padding:0 8px}
+#slot{position:relative;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;min-width:0}#in{min-height:100%;display:grid}
+[data-pick][data-on]{outline:3px solid var(--acc);outline-offset:2px}.pv [data-pick][data-on]{outline-style:dashed}g[data-pick][data-on],.pv g[data-pick][data-on]{outline:none}#side [data-pick][data-on]{outline-offset:-3px}
+/* 操作の部品。押すとすぐ動くものは枠か塗り、開くものは下線 */
+.t{text-decoration:underline solid var(--ln) 1px;text-underline-offset:4px;text-decoration-skip-ink:none}
+.a{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--h);padding:0 14px;background:var(--card);color:var(--acc);border:1px solid var(--ln);font-weight:600;border-radius:4px;white-space:nowrap}
+.a.go{background:var(--acc);border-color:var(--acc);color:var(--on);min-height:52px;padding:0 20px;font-size:1.0625em;width:100%}
+.sg{display:inline-flex;flex-wrap:wrap;align-items:center;padding:1px 0 0 1px}.c{display:inline-flex;align-items:center;justify-content:center;min-height:var(--h);min-width:var(--h);padding:0 12px;margin:-1px 0 0 -1px;background:var(--card);border:1px solid var(--ln);white-space:nowrap;position:relative;touch-action:pan-y}#card .c{touch-action:none}.c:first-child{border-radius:4px 0 0 4px}.c:last-of-type{border-radius:0 4px 4px 0}.c:only-of-type{border-radius:4px}.c small{color:var(--ink2);font-size:.8125em;margin-left:.5em}.c[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600;z-index:1}.c[aria-pressed=true] small{color:inherit}.c.see{outline:2px dashed var(--acc);outline-offset:-4px;z-index:2;background:var(--tint)}
+.sp{display:inline-flex;align-items:stretch;border:1px solid var(--ln);border-radius:4px;background:var(--card);overflow:hidden}.sb{width:var(--h);min-height:calc(var(--h) - 2px);display:flex;align-items:center;justify-content:center;color:var(--acc);font-size:1.25em;line-height:1}.sb:disabled{color:var(--ln);cursor:default}.vv{min-width:4.6em;text-align:center;font-weight:600;padding:0 6px;white-space:nowrap;border:solid var(--line);border-width:0 1px}.vv .t{text-decoration:none}.ro{white-space:nowrap}.vv.ro{border:0;padding:0;min-width:0}
+.ty{min-height:var(--h);width:8em;padding:0 10px;border:1px solid var(--ln);border-radius:4px;font-weight:600;text-align:right;background:var(--card)}
+.br{display:inline-flex;align-items:center;gap:12px}.br b{font-weight:600;min-width:3em}.seg{display:inline-flex}.seg button{width:20px;height:var(--h);padding:0;border-right:2px solid var(--card);background:linear-gradient(var(--line),var(--line)) center/100% 10px no-repeat}.seg button.in{background-image:linear-gradient(var(--acc),var(--acc))}
+/* 手元: 触ったもののすぐ横に出る */
+#card{position:fixed;z-index:5;left:0;top:0;width:max-content;max-width:min(480px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:4px;box-shadow:0 8px 28px rgba(16,24,60,.22),0 1px 3px rgba(16,24,60,.14);padding:8px 16px 14px}.dark #card,.dark .dd{box-shadow:0 8px 28px rgba(0,0,0,.6)}#card:empty{display:none}
+#card h2{display:flex;align-items:center;gap:0 14px;font-size:1.0625em;min-height:44px;white-space:nowrap}#card h2 i{flex:1}#card h2 .ro{font-size:.875rem;font-weight:400;color:var(--ink2)}#card h2 .a{font-size:.875rem;min-height:calc(var(--h) - 4px)}#card h2 [data-off]{display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin-right:-8px;border-radius:4px;color:var(--ink2)}#card h2 .try{margin:0}
+.f{display:grid;grid-template-columns:4.8em 1fr;align-items:center;justify-items:start;gap:4px 12px;padding:4px 0}.f>span:first-child{color:var(--ink2);font-size:.875em}.f .more{grid-column:1/-1;padding:4px 0}
 /* どのアプリにも、作らなくても付いてくる画面 */
-.auto{padding:20px 40px 40px;max-width:1160px}.auto h2{font-size:1.25em;line-height:1.4;font-weight:600;margin-bottom:8px}
-.lr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;min-height:54px;padding:6px 0;border-bottom:1px solid var(--rule)}.lr>b{font-weight:600;flex:0 0 9.5em}.lr>span{display:inline-flex;align-items:center;gap:10px}.lr>span>i{font-style:normal;color:var(--ink2);font-size:.875em}
+.auto{padding:24px 40px 40px;max-width:1160px}.auto h2{font-size:1.5em;line-height:1.35;margin-bottom:10px}
+.lr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;min-height:56px;padding:6px 0;border-bottom:1px solid var(--line)}.lr>b{font-weight:600;flex:0 0 9.5em}.lr>span{display:inline-flex;align-items:center;gap:10px}.lr>span>i{font-style:normal;color:var(--ink2);font-size:.875em}.lr .a{margin-left:auto}
 /* KM2 の範囲を見せる */
 .show #slot{outline:2px dashed var(--acc);outline-offset:-8px}.tag{display:none}.show .tag{display:block;position:fixed;bottom:16px;right:20px;z-index:4;background:var(--acc);color:var(--on);font-size:13px;line-height:20px;font-weight:600;padding:2px 10px;pointer-events:none}
-@media (hover:hover){#demo button:hover{color:var(--ink)}.a:hover,.sb:not(:disabled):hover{background:var(--acc);color:var(--on)}.a.go:hover{opacity:.88}#edge .a:not(:disabled):hover{background:#fff;color:#10218B}button:hover>.t{text-decoration-color:currentColor;text-decoration-thickness:2px}.dd button:hover{background:var(--tint)}}
-@media (max-width:1180px){.last{max-width:10em}.bar{gap:0 18px}}
-/* スマホ: 帯は親指の届く下へ。手元も下に出し、触ったものを隠すときは主役をずらす */
-@media (max-width:900px){body{grid-template-rows:auto auto minmax(0,1fr) auto}#edge{grid-row:4}#head{grid-row:2}#slot{grid-row:3}#demo{padding:0 16px;gap:0 14px;overflow-x:auto;scrollbar-width:none}#demo span{display:none}#demo button{min-height:44px}
- .bar{gap:0 16px;min-height:0}.last .lg{display:none}.last .sh{display:inline}.last{font-size:1em;margin-right:10px}nav{gap:2px;margin:0}nav button{border-radius:0 0 4px 4px;padding:0 14px}.bar{align-items:flex-start;padding:0 12px 6px}.hs{gap:6px;padding-top:4px}.last{margin-right:4px!important}.hd{flex-wrap:wrap;padding:10px 16px;min-height:0;gap:8px 16px}.now{flex:1 1 100%}.now h1{font-size:1.5em}.do{flex:1 1 100%;flex-wrap:wrap}.do .go{min-height:48px;font-size:1em}.seg button{width:19px}
+@media (hover:hover){#demo button:hover{color:var(--ink)}nav button:not([aria-current]):hover,.hs button:not(:disabled):hover{background:rgba(255,255,255,.14);color:#fff}.a:hover,.c:not([aria-pressed=true]):hover,.sb:not(:disabled):hover,#card h2 [data-off]:hover{background:var(--tint)}.a.go:hover{background:color-mix(in srgb,var(--acc) 88%,#fff)}.dd button:hover{background:var(--tint)}}
+@media (max-width:1180px){.last span{max-width:12em}#body{grid-template-columns:320px minmax(0,1fr)}.big .last .lg{display:none}.big .last .sh{display:inline}}
+/* スマホ: いま → 主役 → 内訳 の順に縦へ。次に押すボタンと帯は、親指の届く下に固定 */
+@media (max-width:900px){body{grid-template-rows:auto minmax(0,1fr) auto}#edge{grid-row:3}#body{grid-row:2;display:flex!important;flex-direction:column;overflow:auto;overscroll-behavior:contain}#side{display:contents}#body.solo #side{display:none}
+ #demo{padding:0 16px;gap:0 14px;overflow-x:auto;scrollbar-width:none;min-height:0}#demo span{display:none}#demo button{min-height:44px;flex:none}
+ .s1{order:1;background:var(--side);padding:12px 16px 12px;border-bottom:1px solid var(--line)}.s1 h1{font-size:1.5em}#slot{order:2;overflow:visible;flex:none}.s2{order:3;overflow:visible;background:var(--side);flex:1 0 auto}.s3{order:4;position:sticky;bottom:0;z-index:3;background:var(--side);padding:10px 16px;gap:10px}.s3{grid-template-columns:1fr 1.5fr}.s3>.f1,.s3>.go:first-child,.s3>.f1+.go{grid-column:1/-1}.mine .s3{display:none}.s3 .f1{grid-template-columns:auto 1fr;align-items:center;gap:12px}.a.go{min-height:48px}
+ .bar{align-items:stretch;padding:0 8px;min-height:60px}nav{gap:2px}nav button,.hs button{flex-direction:column;justify-content:center;gap:2px;font-size:.75em;line-height:16px;min-width:64px;min-height:56px;padding:0 6px}nav button{border-radius:0 0 4px 4px;margin-bottom:4px}.hs{gap:0;align-self:auto}.hs button{min-width:52px}.last .lg{display:none}.last .sh{display:inline}
  .dd{top:auto;bottom:calc(100% + 4px);left:12px!important;right:12px!important}
- #card{top:auto;left:0;right:0;bottom:var(--eh,52px);width:auto;max-width:none;border-width:1px 0 0;border-radius:0;padding:4px 16px 8px}#in{transition:transform .16s ease-out}
- .auto{padding:14px 16px 32px}.lr{gap:4px 20px}.lr>b{flex:1 0 100%}.lr>span>i{min-width:4.4em}#card h2{gap:0 12px;flex-wrap:wrap}}
-@media (max-width:1180px){.big .last .lg{display:none}.big .last .sh{display:inline}}@media (max-width:480px){.re{display:none!important}.seg button{width:17px!important}}@media (max-width:360px){nav button{padding:0 10px!important}.bar{gap:0 8px!important}#card .f{grid-template-columns:3.3em 1fr;gap:4px 8px}.seg button{width:13px!important}.br{gap:8px}.br b{min-width:2.4em}.now h1{font-size:1.3em!important}}
-/* 背の低いスマホで手元を出している間は、見出しの操作をたたんで、主役の場所を残す */
-@media (max-width:900px) and (max-height:700px){.hd{padding:8px 16px}.mine .hd .do,.mine .now p{display:none}}
-@media (pointer:coarse){:root{--h:44px}:root.big{--h:48px}#edge .a,#edge .a.go,.dd button{min-height:44px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+ #card{top:auto;left:0;right:0;bottom:var(--eh,60px);width:auto;max-width:none;border-width:1px 0 0;border-radius:0;box-shadow:0 -6px 20px rgba(16,24,60,.16);padding:4px 16px 10px}#card h2{flex-wrap:wrap;gap:0 12px}
+ .auto{padding:16px 16px 32px}.lr{gap:4px 20px}.lr>b{flex:1 0 100%}.lr>span>i{min-width:4.4em}.lr .a{margin-left:0}}
+@media (max-width:480px){.re{display:none!important}.seg button{width:18px}}
+@media (max-width:360px){nav button{min-width:56px}.hs button{min-width:46px;padding:0 2px}#card .f{grid-template-columns:3.4em 1fr;gap:4px 8px}.seg button{width:13px!important}.br{gap:8px}.br b{min-width:2.4em}.c{padding:0 9px}}
+@media (pointer:coarse){.sb{min-height:var(--h)}:root{--h:44px}:root.big{--h:48px}.hs button,.dd button{min-height:44px}#card h2 [data-off]{width:44px;height:44px}}
+@media (prefers-reduced-motion:no-preference){#card{animation:in .12s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
