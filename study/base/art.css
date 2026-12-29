@@ -101,7 +101,7 @@
 @media (max-width:360px){.tb{padding:10px 6px}.tb table{font-size:12px}.tb td button,.tb .s,.tb th{padding:0 2px!important}.tb th:first-child{width:4.3em}}
 .rl [aria-current] b{font-weight:600}
 .cl{display:block;width:100%;height:100%}
-svg.rl.v{width:44px;height:100%}
+svg.rl{position:absolute;left:0;top:0;width:100%;height:30px;background:rgba(255,255,255,.86)}svg.rl.v{width:36px;height:100%}
 svg.rl path{stroke:#1F2126}
 svg.rl text{font-size:12px;fill:#1F2126}
 .cl{display:block;width:100%;height:100%}

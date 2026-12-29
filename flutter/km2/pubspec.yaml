@@ -1,6 +1,6 @@
 name: km2
-description: KM2 デザイン標準の Flutter の部品（試作）
-version: 0.2.0
+description: KM2 デザイン標準の Flutter の部品（土台と、画面の型）
+version: 0.3.0
 publish_to: none
 environment:
   sdk: ">=3.13.0 <4.0.0"
@@ -8,11 +8,14 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
 flutter:
   fonts:
-    - family: KM2Gothic
+    - family: KM2Sans
       fonts:
-        - asset: fonts/KM2Gothic-Regular.ttf
+        - asset: fonts/KM2Sans-Regular.ttf
           weight: 400
-        - asset: fonts/KM2Gothic-Bold.ttf
-          weight: 700
+        - asset: fonts/KM2Sans-SemiBold.ttf
+          weight: 600

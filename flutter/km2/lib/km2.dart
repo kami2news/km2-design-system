@@ -1,14 +1,14 @@
-/// KM2 デザイン標準の部品（試作）
+/// KM2 デザイン標準。土台（帯・「いま」の面・戻す・うまくいかないとき）と、画面の型
 library;
 
-export 'src/theme.dart';
+export 'src/app.dart';
+export 'src/core.dart';
+export 'src/field.dart';
+export 'src/form.dart';
+export 'src/icons.dart';
+export 'src/list.dart';
+export 'src/look.dart';
+export 'src/model.dart';
+export 'src/read.dart';
 export 'src/tap.dart';
-export 'src/tabs.dart';
-export 'src/shell.dart';
-export 'src/controls.dart';
-export 'src/input.dart';
-export 'src/pick.dart';
-export 'src/mark.dart';
-export 'src/feedback.dart';
-export 'src/reveal.dart';
-export 'src/week_grid.dart';
+export 'src/ui.dart';

@@ -3,24 +3,22 @@
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
-  <title>KM2 試作</title>
-  <meta name="claude:search" content="KM2 デザイン標準の動く試作。今日の予定を時刻の軸、締め切りを日数の軸、支出を金額の軸で見せる。左または下の「針」のメニューで画面を移り、設定で場面・時刻・明るさ・文字の大きさを切り替えて試せる。">
+  <title>KM2 の部品（Flutter）</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <link rel="icon" type="image/png" href="favicon.png">
   <style>
-    :root{--bg:#fff;--ink:#242424;--sub:#616161;--line:#d1d1d1;--b:#365C44}
-    @media(prefers-color-scheme:dark){:root{--bg:#1C1C1C;--ink:#fff;--sub:#adadad;--line:#666;--b:#8fb69b}}
+    :root{--bg:#fff;--ink:#1F2126;--sub:#5A5E66;--line:#E2E4E8;--b:#7782BE}
+    @media(prefers-color-scheme:dark){:root{--bg:#1C1D20;--ink:#F1F2F4;--sub:#B0B4BC;--line:#393C43;--b:#7F8BD0}}
     html,body{margin:0;height:100%;background:var(--bg)}
-    #load{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 24px;max-width:420px;margin:auto;color:var(--ink);font:14px/20px "BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif}
-    #load b{font-size:20px;line-height:28px}
-    #load i{display:block;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+    #load{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:0 24px;max-width:400px;margin:auto;color:var(--ink);font:15px/1.6 "Hiragino Sans","Yu Gothic UI",sans-serif}
+    #load b{font-size:20px}
+    #load i{display:block;height:6px;background:var(--line)}
     #load i::before{content:"";display:block;height:100%;width:var(--p,8%);background:var(--b)}
-    #load small{font-size:12px;line-height:18px;color:var(--sub)}
+    #load small{font-size:14px;color:var(--sub)}
   </style>
 </head>
 <body>
-  <div id="load" role="status"><b>KM2 試作</b><i></i><span id="step">1/2　本体を読み込んでいます</span><small>合わせて約 14 MB。回線によって 5〜20 秒ほどかかります。</small></div>
+  <div id="load" role="status"><b>開いています</b><i></i><span id="step">2 つのうち 1 つ目。本体を読んでいます</span><small>合わせて約 14 MB です。回線によって 5〜20 秒ほどかかります。</small></div>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

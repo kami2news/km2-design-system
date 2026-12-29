@@ -1,265 +1,362 @@
-// 実際に使う流れ: 移動・予定をずらす・元に戻す・空きに入れる・キーボード
-import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:km2/km2.dart';
-import 'package:km2_demo/main.dart';
-import 'package:km2_demo/scenes.dart';
+import 'package:km2_demo/common.dart';
+import 'package:km2_demo/form.dart';
+import 'package:km2_demo/mail.dart';
+import 'package:km2_demo/pan.dart';
+import 'package:km2_demo/shop.dart';
+import 'kit.dart';
 
+/// 実際に押して・書いて、KM2 の約束どおりに動くか
+const pc = Size(1280, 800), sp = Size(390, 844);
+Finder tap(String label) => find.byWidgetPredicate((w) => w is Km2Tap && w.label == label);
+Finder tapHas(String label) => find.byWidgetPredicate((w) => w is Km2Tap && w.label.contains(label));
+Future<void> rest(WidgetTester t) async { for (var i = 0; i < 4; i++) { await t.pump(const Duration(milliseconds: 160)); } }
+Future<void> press(WidgetTester t, Finder f) async { await t.tap(f.first, warnIfMissed: true); await rest(t); }
+Future<void> chord(WidgetTester t, LogicalKeyboardKey k, {bool ctrl = false}) async { if (ctrl) await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft); await t.sendKeyEvent(k); if (ctrl) await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft); await rest(t); }
+String status(Km2Core c) => c.screen.now(c.shown, c.arg).name;
+int solid(WidgetTester t) => t.widgetList<Km2Button>(find.byType(Km2Button)).where((b) => b.go && b.onTap != null).length;
 void main() {
-  setUpAll(() async {
-    final l = FontLoader('packages/km2/KM2Gothic');
-    for (final w in ['Regular', 'Bold']) { l.addFont(rootBundle.load('packages/km2/fonts/KM2Gothic-$w.ttf')); }
-    await l.load();
+  setUpAll(fonts);
+  testWidgets('会計: 押すと足せて、戻せて、会計したら代わりを出す', (t) async {
+    final c = await open(t, 'pan', pc) as Km2Core<Shop>;
+    await press(t, tapHas('食パン、'));
+    expect(status(c), '合計 1,220 円');
+    expect(c.here.said, '食パンを 1 つにした');
+    await press(t, tapHas('食パン、'));
+    expect(c.now.n['shoku'], 2);
+    await press(t, tap('戻す'));
+    expect(c.now.n['shoku'], null, reason: '続けて押した分は、1 回で戻る');
+    await press(t, tap('やり直す'));
+    expect(c.now.n['shoku'], 2);
+    await press(t, tap('会計する'));
+    expect(c.now.sales.length, 24);
+    expect(status(c), '合計 0 円');
+    await press(t, tap('戻す'));
+    expect(c.open, '*wall');
+    expect(find.textContaining('会計は戻せません'), findsOneWidget);
+    await press(t, tap('24 番の会計を取り消す'));
+    expect(c.ask, isNotNull);
+    expect(solid(t), 0, reason: '戻せないことの確かめでは、紺は出さない');
+    await press(t, tap('1,540 円を返す'));
+    expect(c.now.sales.first.off, true);
   });
-  Future<void> open(WidgetTester t, Size size, DemoApp app) async {
-    t.view.physicalSize = size;
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    await t.pumpWidget(app);
-    await t.pumpAndSettle();
-  }
-  Finder tap(String label) => find.byWidgetPredicate((w) => w is Km2Tap && w.label.startsWith(label));
-
-  Finder input(String label) => find.descendant(of: find.byWidgetPredicate((w) => w is Km2Input && w.label == label), matching: find.byType(EditableText));
-  Future<void> press(WidgetTester t, String label) async { await t.ensureVisible(tap(label).last); await t.pumpAndSettle(); await t.tap(tap(label).last); await t.pumpAndSettle(); }
-
-  test('時刻の読み取り', () {
-    for (final (s, v) in [('13:30', 13.5), ('1330', 13.5), ('930', 9.5), ('9', 9.0), ('１３：３０', 13.5), ('13時半', 13.5), ('9時', 9.0), ('9時5分', 9 + 5 / 60), ('24:00', 24.0), ('0:00', 0.0)]) { expect(km2ParseTime(s), v, reason: s); }
-    for (final s in ['', 'あ', '25', '1360', '24:30', '13:300', '-3']) { expect(km2ParseTime(s), isNull, reason: s); }
+  testWidgets('会計: 内訳の − で減らせて、お預かりを変えるとおつりが変わる', (t) async {
+    final c = await open(t, 'pan', pc) as Km2Core<Shop>;
+    await press(t, tap('クロワッサンの数を減らす'));
+    expect(c.now.n['kuro'], null);
+    await press(t, tap('2,000'));
+    expect(c.now.cash, 2000);
+    expect(find.text('1,340 円'), findsOneWidget);
   });
-  test('メニューの分け方: いまの画面はいつも見える', () {
-    for (var n = 1; n <= 9; n++) { for (var i = 0; i < n; i++) {
-      final r = km2SplitTabs(n, i, 5);
-      expect(r.shown, contains(i)); expect({...r.shown, ...r.rest}.length, n); expect(r.shown.length + (r.rest.isEmpty ? 0 : 1), lessThanOrEqualTo(5));
-    } }
+  testWidgets('重ねると先に見せて、離すと元に戻る', (t) async {
+    final c = await open(t, 'pan', pc) as Km2Core<Shop>;
+    final m = await t.createGesture(kind: PointerDeviceKind.mouse);
+    await m.addPointer(location: Offset.zero);
+    await m.moveTo(t.getCenter(tap('5,000').first));
+    await rest(t);
+    expect(c.pv, isNotNull);
+    expect(c.now.cash, 1000);
+    expect(find.text('4,100 円'), findsOneWidget);
+    expect(find.text('試し見'), findsOneWidget);
+    await m.moveTo(const Offset(700, 700));
+    await rest(t);
+    expect(c.pv, null);
+    await m.removePointer();
   });
-  test('塗りの上の文字は、どれもコントラスト 4.5 以上・となりの段と明るさが違う', () {
-    double k(Color a, Color b) { final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05; return x > y ? x / y : y / x; }
-    for (final h in Km2Hue.values) { for (final s in Km2Strength.values) { for (final c in [Km2Colors.light(h, s), Km2Colors.night(h, s)]) {
-      for (final f in Km2Fill.values) { expect(k(c.paint(f).face, c.paint(f).text), greaterThanOrEqualTo(4.5), reason: '${h.label} $f ${c.dark}'); }
-      final l = [for (final f in Km2Fill.values) c.paint(f).face.computeLuminance() + .05]..sort();
-      for (var i = 1; i < l.length; i++) { expect(l[i] / l[i - 1], greaterThan(1.15), reason: '${h.label} ${c.dark} $i'); }
-    } } }
+  testWidgets('メール: 開いても一覧は動かず、もう一度押すと次へ', (t) async {
+    final c = await open(t, 'mail', pc) as Km2Core<Box>;
+    final row = tapHas('森、');
+    final y = t.getCenter(row.first);
+    await press(t, row);
+    expect(c.arg, 'm6');
+    expect(c.two, true);
+    final r = t.getRect(tapHas('森、').first);
+    expect(r.top <= y.dy && r.bottom >= y.dy, true, reason: '押した行が、押した所の下に残る（$r、$y）');
+    for (final id in ['m7', 'm8', 'm9', 'm10']) {
+      await t.tapAt(Offset(r.center.dx, y.dy));
+      await rest(t);
+      expect(c.arg, id);
+    }
+    await press(t, tapHas('閉じて、'));
+    expect(c.path, isEmpty);
   });
-
-  for (final size in const [Size(320, 720), Size(1280, 800)]) {
-    final n = size.width.toInt();
-    testWidgets('予定をずらして元に戻す $n', (t) async {
-      await open(t, size, const DemoApp(dark: false, scale: 1));
-      double from13(String x) => t.getTopLeft(tap(x).first).dy - t.getTopLeft(tap('13:00').first).dy; // スクロールしても変わらない、軸の上の距離
-      final before = from13('17:30');
-      await t.ensureVisible(tap('17:30')); await t.pumpAndSettle();
-      await t.tap(tap('17:30')); await t.pumpAndSettle();
-      await t.tap(tap('＋30')); await t.pumpAndSettle();
-      expect(from13('18:00 から 22:00'), greaterThan(before));
-      expect(find.textContaining('18:00〜22:00 に移しました'), findsOneWidget);
-      await t.tap(tap('元に戻す')); await t.pumpAndSettle();
-      expect(tap('17:30 から 21:30'), findsOneWidget);
-      await t.tap(tap('削除')); await t.pumpAndSettle();
-      expect(tap('17:30'), findsNothing);
-      await t.tap(tap('元に戻す')); await t.pumpAndSettle();
-      expect(tap('17:30'), findsOneWidget);
-    });
-    testWidgets('空きに予定を入れる $n', (t) async {
-      await open(t, size, const DemoApp(dark: false, scale: 1));
-      // 今日の列の 15:00 の少し下（統計演習 13:00〜14:30 のすぐ後）を押す
-      await t.ensureVisible(tap('13:00 から 14:30、統計演習')); await t.pumpAndSettle();
-      final a = t.getRect(tap('13:00 から 14:30、統計演習').first), h = a.height / 1.5;
-      await t.tapAt(Offset(a.center.dx, a.top + h * 2.1)); await t.pumpAndSettle();
-      // 入力の画面が開き、予定表に入れた姿が出る（スマホは全画面なので後ろにある）
-      expect(tap('15:00 から 16:00、新しい予定'), findsOneWidget);
-      expect(find.byType(Km2Side), findsOneWidget);
-      await press(t, '追加');
-      expect(find.text('題名を入れてください。'), findsOneWidget);
-      await t.enterText(input('題名'), '図書館で自習'); await t.pumpAndSettle();
-      expect(find.text('題名を入れてください。'), findsNothing);
-      await press(t, '場所、なし'); await press(t, '図書館');
-      await press(t, 'バイト');
-      await press(t, '追加');
-      expect(find.byType(Km2Side), findsNothing);
-      expect(tap('15:00 から 16:00、図書館で自習、バイト、図書館'), findsOneWidget);
-      await press(t, '元に戻す');
-      expect(tap('15:00 から 16:00'), findsNothing);
-    });
-    testWidgets('時刻は数字で打てて、始まりを動かすと長さが保たれる $n', (t) async {
-      await open(t, size, const DemoApp(dark: false, scale: 1));
-      await press(t, n == 320 ? '追加' : '予定を追加');
-      expect(tap('14:30 から 15:30、新しい予定'), findsOneWidget); // いまより後の、最初の空き
-      Future<void> type(String label, String text) async { await t.enterText(input(label), text); await t.testTextInput.receiveAction(TextInputAction.done); await t.pumpAndSettle(); }
-      await type('始まり', '1815');
-      expect(find.text('19:15'), findsOneWidget);
-      expect(find.textContaining('「アルバイト」（17:30〜21:30）と重なります'), findsOneWidget);
-      await type('終わり', 'あ');
-      expect(find.textContaining('時刻を読めません'), findsOneWidget);
-      await t.enterText(input('題名'), '面談'); await press(t, '追加');
-      expect(find.byType(Km2Side), findsOneWidget); // 読めないままでは保存しない
-      await type('終わり', '18時');
-      expect(find.textContaining('始まりより後の時刻'), findsOneWidget);
-      await press(t, '追加'); expect(find.byType(Km2Side), findsOneWidget);
-      await press(t, '終わりを遅らせる'); // 18:15 はまだ同じ時刻
-      await press(t, '終わりを遅らせる');
-      expect(find.text('長さ 15\u00A0分'), findsOneWidget);
-      await press(t, '追加');
-      expect(find.textContaining('18:15〜18:30 に「面談」を入れました'), findsOneWidget);
-    });
-    testWidgets('日付を選ぶと、予定表もその日へ動く $n', (t) async {
-      await open(t, size, const DemoApp(dark: false, scale: 1));
-      await press(t, n == 320 ? '追加' : '予定を追加');
-      await press(t, '日付、12月2日（水）、今日');
-      await press(t, '次の月'); // 選べる範囲の終わりは 12/20
-      expect(find.text('2026年12月'), findsOneWidget);
-      await press(t, '12月15日（火）');
-      expect(tap('日付、12月15日（火）'), findsOneWidget);
-      expect(tap('13 日後、14:30 から 15:30、新しい予定'), findsOneWidget);
-    });
-    testWidgets('書きかけを閉じても元に戻せる・予定を編集できる $n', (t) async {
-      await open(t, size, const DemoApp(dark: false, scale: 1));
-      await press(t, n == 320 ? '追加' : '予定を追加');
-      await t.enterText(input('題名'), '書きかけ'); await t.pumpAndSettle();
-      await press(t, 'キャンセル');
-      expect(find.textContaining('予定は変わっていません'), findsOneWidget);
-      await press(t, '元に戻す');
-      expect(find.text('書きかけ'), findsWidgets);
-      await t.binding.handlePopRoute(); await t.pumpAndSettle(); // 端末の「戻る」でも閉じる
-      expect(find.byType(Km2Side), findsNothing);
-      await press(t, '閉じる');
-      await press(t, '13:00 から 14:30、統計演習'); await press(t, '編集');
-      await t.enterText(input('題名'), '統計演習（補講）'); await press(t, '保存');
-      expect(tap('13:00 から 14:30、統計演習（補講）'), findsOneWidget);
-    });
-    testWidgets('メニューが 8 つあるとき、「ほか」から移れる $n', (t) async {
-      await open(t, n == 320 ? size : const Size(760, 700), const DemoApp(dark: false, scale: 1, many: true));
-      expect(tap('連絡先'), findsNothing);
-      await press(t, 'ほか'); await press(t, '連絡先');
-      expect(find.textContaining('「連絡先」はこの試作にはありません'), findsOneWidget);
-      expect(t.widget<Km2Tap>(tap('連絡先')).selected, isTrue); // いまの画面は、見える側に出てくる
-      await t.binding.handlePopRoute(); await t.pumpAndSettle();
-      expect(find.byType(Km2WeekGrid), findsOneWidget);
-    });
-    testWidgets('前後へ動かして今日に戻る $n', (t) async {
-      await open(t, size, const DemoApp(dark: false, scale: 1));
-      expect(tap('今日'), findsNothing);
-      await t.tap(tap('次の')); await t.pumpAndSettle();
-      expect(tap('13:00 から 14:30、統計演習'), findsNothing);
-      await t.tap(tap('今日')); await t.pumpAndSettle();
-      expect(tap('13:00 から 14:30、統計演習'), findsOneWidget);
-    });
-    testWidgets('締め切りを済みにすると数が減る $n', (t) async {
-      await open(t, size, const DemoApp(dark: false, scale: 1));
-      expect(tap('締め切り、6 件'), findsOneWidget);
-      await t.tap(tap('締め切り、12/3（木） 17:00').first); await t.pumpAndSettle();
-      expect(tap('締め切り、5 件'), findsOneWidget);
-      await t.tap(tap('締め切り、5 件')); await t.pumpAndSettle();
-      await t.tap(tap('統計演習 レポート 3')); await t.pumpAndSettle();
-      expect(tap('締め切り、6 件'), findsOneWidget);
-    });
-    testWidgets('重なりすぎた予定は一覧から選べる $n', (t) async {
-      await open(t, size, DemoApp(scene: Scene.overlap, dark: false, scale: n == 320 ? 2 : 1));
-      if (n != 320) return;
-      await t.ensureVisible(tap('ほか').first); await t.pumpAndSettle();
-      await t.tap(tap('ほか').first); await t.pumpAndSettle();
-      await t.ensureVisible(tap('14:00〜14:30')); await t.pumpAndSettle();
-      await t.tap(tap('14:00〜14:30')); await t.pumpAndSettle();
-      expect(find.textContaining('図書館の返却'), findsWidgets);
-    });
-  }
-
-  for (final size in const [Size(320, 640), Size(375, 667), Size(1280, 600)]) {
-    testWidgets('選んだ予定は操作欄に隠れない ${size.width.toInt()}', (t) async {
-      await open(t, size, const DemoApp(dark: false, scale: 1));
-      // 自動でスクロールする ensureVisible は使わない（隠れても気づけなくなる）
-      Future<void> press(String label) async { await t.tapAt(t.getTopLeft(tap(label).first) + const Offset(20, 12)); await t.pumpAndSettle(); }
-      void seen(String label) {
-        final r = t.getRect(tap(label).first), bar = t.getRect(tap('−30')).top - 12;
-        expect(r.top, greaterThanOrEqualTo(0), reason: label);
-        expect(r.top + 44, lessThanOrEqualTo(bar), reason: label);
+  testWidgets('メール: 続けて 2 回押しても、1 通だけ開く', (t) async {
+    final c = await open(t, 'mail', pc);
+    final y = t.getCenter(tapHas('丸川図書室、').first);
+    await t.tapAt(y);
+    await t.pump(const Duration(milliseconds: 60));
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tapAt(y);
+    await rest(t);
+    expect(c.arg, 'm1');
+  });
+  testWidgets('メール: 返事を書いて送る。待つあいだはやめられる', (t) async {
+    final c = await open(t, 'mail', pc, core: mail(pace: .1)) as Km2Core<Box>;
+    await press(t, tap('石井さんに返事を書く'));
+    expect(c.arg, 'm4');
+    expect(c.fields['pen']!.hasFocus, true);
+    expect(solid(t), 0);
+    await t.enterText(find.byType(EditableText), 'あとで教えます');
+    await rest(t);
+    final field = t.state(find.byType(EditableText));
+    await t.enterText(find.byType(EditableText), 'あとで教えます。');
+    await rest(t);
+    expect(identical(field, t.state(find.byType(EditableText))), true, reason: '書いている途中で、欄を作り直さない');
+    await t.enterText(find.byType(EditableText), 'あとで教えます');
+    await rest(t);
+    expect(solid(t), 1);
+    expect(tap('送る'), findsOneWidget);
+    await t.tap(tap('送る'));
+    await t.pump(const Duration(milliseconds: 10));
+    expect(tap('やめて直す'), findsOneWidget);
+    await t.tap(tap('やめて直す'));
+    await rest(t);
+    expect(find.text('あとで教えます'), findsOneWidget, reason: 'やめたら、書いたものが残る');
+    await t.tap(tap('送る'));
+    await t.pump(const Duration(milliseconds: 10));
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(seconds: 1));
+    await rest(t);
+    expect(c.now.of('m4').re?.$1, 'あとで教えます');
+    expect(c.here.wall, isNotNull);
+    expect(find.text('あなたの返事'), findsOneWidget);
+  });
+  testWidgets('メール: 書きかけは、ほかを見ても残る', (t) async {
+    final c = await open(t, 'mail', pc);
+    c.enter('read', 'm0');
+    await rest(t);
+    await t.enterText(find.byType(EditableText), '書きかけ');
+    c.visit('late');
+    await rest(t);
+    c.visit('in');
+    c.enter('read', 'm0');
+    await rest(t);
+    expect(find.text('書きかけ'), findsOneWidget);
+  });
+  testWidgets('メール: 出ていく操作は、薄く見せて残す', (t) async {
+    final c = await open(t, 'mail', pc);
+    c.enter('read', 'm0');
+    await rest(t);
+    final m = await t.createGesture(kind: PointerDeviceKind.mouse);
+    await m.addPointer(location: Offset.zero);
+    await m.moveTo(t.getCenter(tap('しまう').first));
+    await t.pump(const Duration(milliseconds: 400));
+    await rest(t);
+    expect(c.leaving, true);
+    expect(find.text('ここから出ます'), findsOneWidget);
+    expect(find.textContaining('部屋割りの案を作りました'), findsWidgets);
+    await m.removePointer();
+    await press(t, tap('しまう'));
+    expect(c.path, isEmpty);
+    expect(c.canUndo, true);
+  });
+  testWidgets('メール: 絞る・選ぶ・まとめてしまう・1 回で戻す', (t) async {
+    final c = await open(t, 'mail', pc) as Km2Core<Box>;
+    await press(t, tap('お知らせ'));
+    expect(status(c), '3 通に絞りました');
+    expect(c.canUndo, false, reason: '絞るのは、記録しない');
+    await press(t, tap('絞りをやめる'));
+    await press(t, tap('原を選ぶ'));
+    await press(t, tap('北川を選ぶ'));
+    expect(c.many!.length, 2);
+    expect(solid(t), 1);
+    await press(t, tap('しまう'));
+    expect(c.now.m.where((m) => m.box == 'done').length, 2);
+    await press(t, tap('戻す'));
+    expect(c.now.m.where((m) => m.box == 'done').length, 0);
+  });
+  testWidgets('メール: 外から届いたものは、戻しても消えない', (t) async {
+    final c = await open(t, 'mail', pc) as Km2Core<Box>;
+    c.enter('read', 'm1');
+    await rest(t);
+    await press(t, tap('しまう'));
+    come(c);
+    await rest(t);
+    await press(t, tap('戻す'));
+    expect(c.now.m.first.id, 'n1');
+    expect(c.now.of('m1').box, 'in');
+  });
+  testWidgets('メール: 11 月のメールを読む', (t) async {
+    final c = await open(t, 'mail', pc) as Km2Core<Box>;
+    await t.scrollUntilVisible(tap('11 月のメールを読む'), 300, scrollable: find.byType(Scrollable).last);
+    await t.tap(tap('11 月のメールを読む'));
+    await t.pump(const Duration(seconds: 1));
+    await rest(t);
+    expect(c.now.m.length, 18);
+    expect(tap('11 月のメールを読む'), findsNothing);
+  });
+  testWidgets('キー: Ctrl+Enter・Ctrl+Z・/・矢印・Esc', (t) async {
+    final c = await open(t, 'pan', pc) as Km2Core<Shop>;
+    await chord(t, LogicalKeyboardKey.enter, ctrl: true);
+    expect(c.now.sales.length, 24);
+    await chord(t, LogicalKeyboardKey.slash);
+    expect(c.open, '*find');
+    await t.enterText(find.byType(EditableText), 'めろん');
+    await rest(t);
+    expect(tapHas('メロンパン、'), findsWidgets);
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await rest(t);
+    await chord(t, LogicalKeyboardKey.escape);
+    expect(c.open, null);
+    final m = await open(t, 'mail', pc);
+    m.enter('read', 'm0');
+    await rest(t);
+    await press(t, tapHas('原、'));
+    expect(m.arg, 'm1');
+    await chord(t, LogicalKeyboardKey.arrowDown);
+    expect(m.arg, 'm2');
+    await chord(t, LogicalKeyboardKey.arrowUp);
+    expect(m.arg, 'm1');
+    await chord(t, LogicalKeyboardKey.escape);
+    expect(m.path, isEmpty);
+  });
+  testWidgets('キーボードだけで、手元を開いて直して閉じる', (t) async {
+    final c = await open(t, 'shop', pc) as Km2Core<Cart>;
+    final n = Focus.of(t.element(find.descendant(of: tapHas('格子・土'), matching: find.byType(CustomPaint)).first));
+    n.requestFocus();
+    await rest(t);
+    await chord(t, LogicalKeyboardKey.enter);
+    expect(c.sel, 'f3');
+    final l = t.widgetList<Semantics>(find.byType(Semantics)).where((s) => s.properties.focused ?? false).map((s) => s.properties.label).toList();
+    expect(l, isNot(contains('格子・土')), reason: '$l');
+    await chord(t, LogicalKeyboardKey.escape);
+    expect(c.sel, null);
+    expect(n.hasFocus, true, reason: '閉じたら、元の所に戻る');
+  });
+  testWidgets('布の店: 手元で長さを決め、かごで直し、確かめてから払う', (t) async {
+    final c = await open(t, 'shop', pc) as Km2Core<Cart>;
+    await press(t, tapHas('格子・土'));
+    final card = find.bySemanticsLabel('手元');
+    expect(card, findsWidgets);
+    await press(t, tap('長さを増やす'));
+    await press(t, tap('長さを増やす'));
+    expect(c.now.n['f3'], 1);
+    expect(c.sel, 'f3', reason: '直しても、手元は閉じない');
+    await press(t, tap('閉じる'));
+    await press(t, tap('かごを見る'));
+    expect(c.view, 'cart');
+    await press(t, tap('店で受け取る'));
+    await press(t, tap('注文する'));
+    expect(c.ask, isNotNull);
+    await t.tap(tap('6,020 円を払う'));
+    await t.pump(const Duration(seconds: 1));
+    await rest(t);
+    expect(c.now.no, 1041);
+    expect(find.text('注文を受け付けました'), findsOneWidget);
+  });
+  testWidgets('手元は、触ったものを隠さない', (t) async {
+    for (final size in const [Size(1280, 800), Size(1024, 700), Size(1600, 900), Size(390, 844)]) {
+      final c = await open(t, 'shop', size, core: shop(pace: 0));
+      for (final id in ['f0', 'f1', 'f2', 'f3', 'f5', 'f7']) {
+        c.pick(null);
+        await rest(t);
+        c.main.jumpTo(0);
+        await rest(t);
+        c.pick(id);
+        await rest(t);
+        final a = t.getRect(find.byKey(ValueKey(id)).first), b = t.getRect(find.bySemanticsLabel('手元').first), o = a.intersect(b.inflate(8));
+        expect(o.width <= 0 || o.height <= 0, true, reason: '$size $id $a $b');
       }
-      // 操作欄が出ると隠れる位置（画面の下の端）まで持ってきてから押す
-      await t.scrollUntilVisible(tap('17:30'), 40, scrollable: find.byType(Scrollable).last); await t.pumpAndSettle();
-      await press('17:30'); seen('17:30');
-      for (final a in ['18:00']) { await press('＋30'); seen(a); }
-      for (final a in ['17:30', '17:00', '16:30', '16:00', '15:30', '15:00', '14:30']) { await press('−30'); seen(a); }
-    });
-  }
-
-  testWidgets('キーボードだけで画面を移れる・読み上げの名前がある', (t) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    final h = t.ensureSemantics();
-    await open(t, const Size(1280, 800), const DemoApp(dark: false, scale: 1));
-    expect(find.bySemanticsLabel('締め切り、6 件'), findsOneWidget);
-    expect(t.getSemantics(tap('予定').first), isSemantics(isButton: true, isSelected: true));
-    await t.sendKeyEvent(LogicalKeyboardKey.tab);
-    await t.sendKeyEvent(LogicalKeyboardKey.tab);
-    await t.sendKeyEvent(LogicalKeyboardKey.enter);
-    await t.pumpAndSettle();
-    expect(find.text('来週'), findsOneWidget);
-    expect(t.getSemantics(tap('締め切り、6 件')), isSemantics(isButton: true, isSelected: true));
-    h.dispose();
-    debugDefaultTargetPlatformOverride = null;
+      await t.pumpWidget(const SizedBox());
+    }
   });
-
-  testWidgets('マウスで押した所からキーボードで続けられ、枠はキーボードのときだけ出る', (t) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    await open(t, const Size(1280, 800), const DemoApp(dark: false, scale: 1));
-    await press(t, '予定を追加'); await press(t, '日付');
-    Km2Tap? here() => FocusManager.instance.primaryFocus!.context!.findAncestorWidgetOfExactType<Km2Tap>();
-    bool ring() => t.widgetList<CustomPaint>(find.descendant(of: find.byWidget(here()!), matching: find.byType(CustomPaint))).first.foregroundPainter != null;
-    expect(here()!.label, startsWith('日付')); expect(ring(), isFalse);
-    for (var i = 0; i < 4 && !here()!.label.startsWith('12月'); i++) { await t.sendKeyEvent(LogicalKeyboardKey.tab); await t.pumpAndSettle(); expect(ring(), isTrue); }
-    expect(here()!.label, '12月2日（水）、今日');
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight); await t.pumpAndSettle();
-    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown); await t.pumpAndSettle();
-    await t.sendKeyEvent(LogicalKeyboardKey.enter); await t.pumpAndSettle();
-    expect(tap('日付、12月10日（木）'), findsOneWidget);
-    expect(here()!.label, startsWith('日付')); // 選んだら欄へ戻る
-    debugDefaultTargetPlatformOverride = null;
+  testWidgets('申し込み: 書いている間も数が変わり、足りない欄へ移れる', (t) async {
+    final c = await open(t, 'form', pc) as Km2Core<Entry>;
+    expect(status(c), 'あと 2 つで出せます');
+    await press(t, tap('名前を書く'));
+    expect(c.fields['ask|name']!.hasFocus, true);
+    await t.enterText(find.byType(EditableText).first, '神田');
+    await rest(t);
+    expect(status(c), 'あと 1 つで出せます');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await rest(t);
+    expect(c.now.v['name'], '神田');
+    await press(t, tap('1/16（土）'));
+    expect(c.here.said, '行く日を 1/16（土）にした');
+    expect(status(c), '出せます');
+    expect(solid(t), 1);
+    expect(tap('この内容で出す'), findsOneWidget);
   });
-
-  testWidgets('「動きを減らす」ならメニューの面は滑らない', (t) async {
-    await open(t, const Size(1280, 800), const DemoApp(dark: false, scale: 1));
-    double y() => t.getTopLeft(find.descendant(of: find.byType(Km2TopTabs), matching: find.byType(AnimatedPositioned)).first).dx;
-    final a = y();
-    await t.tap(tap('支出')); await t.pump(); await t.pump(const Duration(milliseconds: 40));
-    final mid = y();
-    await t.pumpAndSettle();
-    expect(mid, allOf(greaterThan(a), lessThan(y())));
-    t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    await t.pump();
-    await t.tap(tap('予定').first); await t.pump(); await t.pump();
-    expect(y(), a);
+  testWidgets('申し込み: 読めない言葉は、残したまま理由を出す', (t) async {
+    final c = await open(t, 'form', pc) as Km2Core<Entry>;
+    await t.enterText(find.byType(EditableText).first, 'あ' * 21);
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await rest(t);
+    expect(find.textContaining('20 字までです'), findsOneWidget);
+    expect(find.text('あ' * 21), findsOneWidget);
+    expect(c.now.v['name'], null);
   });
-
-  test('1 時間の高さ: 短い予定ほど広げ、96 で止める', () {
-    const e = Km2Category('授業', Km2Fill.field);
-    double hh(double hours, bool touch) => km2HourHeight([Km2Event('a', 'a', 0, 9, 9 + hours, e)], touch: touch, base: 42);
-    expect(hh(1.5, true), 42); expect(hh(50 / 60, true), 42); expect(hh(.5, true), 64); expect(hh(.25, true), 96); expect(hh(.5, false), 48);
+  testWidgets('切れている: 理由と、残っているものを言い、もう一度できる', (t) async {
+    final c = await open(t, 'shop', pc) as Km2Core<Cart>;
+    c.visit('cart');
+    net = Km2Net.off;
+    c.setNet(Km2Net.off);
+    await rest(t);
+    expect(find.textContaining('つながっていません'), findsOneWidget);
+    await press(t, tap('注文する'));
+    await t.tap(tap('2,820 円を払う'));
+    await t.pump(const Duration(seconds: 2));
+    await rest(t);
+    expect(find.text('注文は、まだ終わっていません'), findsWidgets);
+    expect(find.byWidgetPredicate((w) => w is Km2Phrase && w.text.contains('お金は払われていません')), findsOneWidget);
+    expect(c.now.list.length, 1);
+    net = Km2Net.ok;
+    c.setNet(Km2Net.ok);
+    await rest(t);
+    await t.tap(tapHas('もう一度').first);
+    await t.pump(const Duration(seconds: 1));
+    await rest(t);
+    expect(c.now.no, 1041);
   });
-
-  test('本人が選んだ色も、文字が読める明るさに寄せる・色相は変えない', () {
-    double k(Color a, Color b) { final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05; return x > y ? x / y : y / x; }
-    for (final v in const [0xFF0F6CBD, 0xFF4F6BED, 0xFF038387, 0xFF13A10E, 0xFF8BBF26, 0xFFEAA300, 0xFFF7630C, 0xFFCA5010, 0xFFD13438, 0xFFE43BA6, 0xFF8764B8, 0xFF8E562E, 0xFF7A7574]) {
-      final c = Color(v);
-      final (_, ch, h) = km2ToOklch(c);
-      for (final dark in [false, true]) {
-        final t = Km2Tone.of(c, dark: dark), base = dark ? Km2Colors.night(Km2Hue.green) : Km2Colors.light(Km2Hue.green);
-        expect(k(t.face, base.ink), greaterThanOrEqualTo(7), reason: '$c'); expect(k(t.edge, base.surface), greaterThanOrEqualTo(3), reason: '$c'); expect(k(t.solid, base.surface), greaterThanOrEqualTo(3), reason: '$c');
-        if (ch > .05) expect((((km2ToOklch(t.solid).$3 - h) + 540) % 360 - 180).abs(), lessThan(6), reason: '$c');
+  testWidgets('スマホ: 押す所は 44 以上、次に押す所は下に固定', (t) async {
+    for (final a in makers.keys) {
+      final c = await open(t, a, sp);
+      await rest(t);
+      for (final w in find.byType(Km2Tap).evaluate()) {
+        final r = t.getRect(find.byWidget(w.widget)), l = (w.widget as Km2Tap).label;
+        if ((w.widget as Km2Tap).onTap == null) continue;
+        expect(r.height >= 43.9, true, reason: '$a $l ${r.size}');
+        expect(r.width >= 39.9, true, reason: '$a $l ${r.size}');
+      }
+      final go = t.widgetList<Km2Button>(find.byType(Km2Button)).where((b) => b.go).toList();
+      expect(go.length, 1);
+      expect(t.getRect(find.byWidget(go.first)).bottom > 700, true);
+      c.visit(c.screens.first.id);
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+  testWidgets('スマホ: 開いて、戻る', (t) async {
+    final c = await open(t, 'mail', sp) as Km2Core<Box>;
+    c.main.jumpTo(200);
+    await rest(t);
+    await press(t, tapHas('森、'));
+    expect(c.arg, 'm6');
+    expect(c.two, false);
+    await press(t, tap('とどいたに戻る'));
+    expect(c.path, isEmpty);
+    expect(c.main.offset, 200);
+  });
+  testWidgets('紺で塗るのは、どの画面でも 1 つまで', (t) async {
+    for (final size in const [pc, sp]) {
+      for (final a in makers.keys) {
+        final c = await open(t, a, size);
+        for (final v in c.screens.map((x) => x.id)) { c.visit(v); await rest(t); expect(solid(t) <= 1, true, reason: '$a $v'); }
+        await t.pumpWidget(const SizedBox());
       }
     }
   });
-
-  test('どの色・どの強さでも、帯と操作の文字のコントラストが 5.5 以上・枠は 3 以上', () {
-    double k(Color a, Color b) { final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05; return x > y ? x / y : y / x; }
-    for (final h in Km2Hue.values) { for (final x in Km2Strength.values) { for (final c in [Km2Colors.light(h, x), Km2Colors.night(h, x)]) {
-      // ignore: avoid_print
-      print('${h.label} ${x.label} ${c.dark ? 'ダーク' : 'ライト'} ${[for (final v in [c.field, c.accent, c.tint, c.tintEdge, c.pale]) '#${v.toARGB32().toRadixString(16).substring(2).toUpperCase()}'].join(' ')} ${k(c.field, c.onField).toStringAsFixed(1)}');
-      expect(k(c.field, c.onField), greaterThanOrEqualTo(5.5)); expect(k(c.accent, c.onAccent), greaterThanOrEqualTo(5.5));
-      expect(k(c.accent, c.surface), greaterThanOrEqualTo(3)); expect(k(c.edge, c.surface), greaterThanOrEqualTo(3)); expect(k(c.tintEdge, c.surface), greaterThanOrEqualTo(3));
-    } } }
+  testWidgets('読み上げ: まだ見ていない・いまの行・試せない操作', (t) async {
+    final h = t.ensureSemantics();
+    final c = await open(t, 'mail', pc);
+    expect(find.bySemanticsLabel(RegExp('^まだ見ていない、原')), findsOneWidget);
+    c.enter('read', 'm0');
+    await rest(t);
+    expect(find.bySemanticsLabel(RegExp('もう一度押すと次へ')), findsOneWidget);
+    expect(find.bySemanticsLabel('もとの一覧'), findsWidgets);
+    h.dispose();
   });
 }
