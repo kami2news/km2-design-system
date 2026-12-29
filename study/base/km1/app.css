@@ -1,0 +1,15 @@
+/* KM1 の部品に無い組み方だけ。値は KM1 のトークンだけを使う */
+body{margin:0;background:var(--surface);color:var(--ink)}
+.km1-page.wide{max-width:none}
+.stack{display:grid;gap:var(--space-xl);align-content:start}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:var(--space-sm);padding-top:var(--space-md)}
+.tile{display:grid;grid-template-columns:1fr auto;gap:0 var(--space-sm);text-align:left;font:400 14px/20px var(--font-sans)}.tile b{font-weight:600}.tile>span:last-child{grid-column:1/-1;color:var(--ink-secondary)}
+.band{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-xl);flex-wrap:wrap}.band p{margin:0}.band__n{font:600 40px/52px var(--font-sans-en)}.band__u{font:600 20px/28px var(--font-sans)}.band__s{font:400 16px/24px var(--font-sans)}
+.side .km1-spin__input{width:calc(var(--space-xxxl) + var(--space-lg))}
+.find{display:grid;gap:var(--space-md)}.chips{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+.meta{display:grid;justify-items:end;gap:var(--space-xs)}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-xxxl);align-items:start}.pane>.km1-btn{justify-self:start}.pane{display:grid;gap:var(--space-xl);align-content:start;min-width:0}
+.read{font:400 16px/26px var(--font-sans)}.read p{margin:0 0 var(--space-lg)}
+.thumb{width:48px;height:48px;object-fit:cover;border-radius:var(--radius-sm);display:block}.big{width:100%;border-radius:var(--radius-md);display:block}
+.say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-sm);align-items:end}
+@media (min-width:1024px){.two{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
