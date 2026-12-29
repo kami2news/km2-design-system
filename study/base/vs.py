@@ -3,12 +3,17 @@ import asyncio,math,json,sys
 from pathlib import Path
 from playwright.async_api import async_playwright
 P=Path(__file__).parent; W,H=1280,760
+# --near を付けると、押す物の真ん中までではなく、端から 10 px 内側に入るまでの、いちばん短い移動を数える
+NEAR='--near' in sys.argv
+def near(a,r): f=lambda v,x,w: x+w/2 if w<24 else max(x+10,min(v,x+w-10)); return f(a[0],r['x'],r['width']),f(a[1],r['y'],r['height'])
 class M:
     def __init__(s,q): s.q=q; s.n=0; s.d=0; s.sc=0; s.at=(W/2,H/2)
     async def go(s,sel,nth=0):
         e=s.q.locator(sel).nth(nth); await e.wait_for(state='attached',timeout=4000)
         f="()=>{let t=scrollY;for(const e of document.querySelectorAll('#slot,#body,.s2,.km1-drawer__body,.km1-tg__scroll,.km1-tgrid__scroll'))t+=e.scrollTop;return t}"; a=await s.q.evaluate(f); await e.scroll_into_view_if_needed(); await s.q.wait_for_timeout(260); s.sc+=abs(await s.q.evaluate(f)-a)
-        r=await e.bounding_box(); return r['x']+r['width']/2,r['y']+r['height']/2
+        r=await e.bounding_box()
+        if NEAR: return near(s.at,r)
+        return r['x']+r['width']/2,r['y']+r['height']/2
     async def c(s,sel,nth=0,times=1):
         x,y=await s.go(sel,nth); s.d+=math.dist(s.at,(x,y)); s.at=(x,y)
         for _ in range(times): await s.q.mouse.click(x,y); s.n+=1; await s.q.wait_for_timeout(60)
@@ -61,7 +66,7 @@ async def main():
             await m.c('#side [data-act="+|0"]')
         await job('メール: 3 通をまとめてしまう','mail',f,f"{T}.includes('3 通をしまいました')",'mail',g,"now().m.filter(m=>m.box=='done').length==3")
         async def f(m): await m.c('.km1-page__actions button:has-text("しまう")'); await m.q.wait_for_timeout(11000); await m.c('[data-nav="done"]'); await m.c(li('合宿の部屋割り')); await m.c(btn('とどいたに戻す'))
-        async def g(m): i=await m.q.evaluate("whole(now()).acts.findIndex(a=>a.name=='しまう')"); await m.c(f'#side [data-act="*|{i}"]'); await m.q.wait_for_timeout(1000); await m.c('[data-undo]')
+        async def g(m): i=await m.q.evaluate("whole(now()).acts.findIndex(a=>a.name=='しまう')"); await m.c(f'#hd [data-act="*|{i}"]'); await m.q.wait_for_timeout(1000); await m.c('[data-undo]')
         await job('メール: しまって 10 秒あとに、元へ戻す','mail',f,f"{T}.includes('とどいたに戻しました')",'mail:read:m0',g,"now().m.find(m=>m.id=='m0').box=='in'")
         async def f(m): await m.c('.km1-form input[type=text]'); await m.t('山田'); await m.c('label:has-text("1/16")'); await m.c(btn('申し込みを出す'))
         async def g(m): await m.c('#f-name'); await m.t('山田'); await m.c('#in [data-opt="day|行く日|1"]'); await m.c('#side [data-act="*|0"]'); await m.q.wait_for_function("now().sent==1",timeout=9000)

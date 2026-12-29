@@ -17,7 +17,8 @@ const A=()=>APPS[S.app],hist=()=>H[S.app],now=()=>fresh(hist(),hist().cur).s,sho
 function fresh(h,i){const e=h.list[i];if(e.p<h.pt.length){let s=e.s;for(;e.p<h.pt.length;e.p++){const c=structuredClone(s);try{h.pt[e.p](c);s=c}catch(x){}}e.s=s}return e}
 const on=()=>!!gate()||A().screens.some(x=>x.id==S.view),deepAt=()=>on()&&!gate()?S.path[S.path.length-1]:null,gate=()=>ho('gate')||null,scr=()=>{const a=A(),p=deepAt(),g=gate();if(g)return g;return p?a.deep[p.s]:a.screens.find(x=>x.id==S.view)||a.screens[0]},arg=()=>(deepAt()||{}).id;
 const whole=s=>scr().whole(s,arg()),things=s=>scr().things?scr().things(s,arg()):[],thing=(s,id)=>id==null?null:id=='*'?whole(s):ho('thing',s,id)||things(s).find(t=>t.id==id),unit=()=>scr().unit||'件';
-const pkey=()=>S.app+'/'+scr().id,pane=()=>on()?S.pane[pkey()]||scr().pane||'open':'none',pid=w=>[w.app,w.view,...w.path.map(x=>x.s+':'+x.id)].join('/'),spotNow=()=>({app:S.app,view:S.view,path:[...S.path]}),here=j=>pid(j.w)==pid(S),jobAt=id=>S.jobs.find(j=>j.id==id&&here(j)),busy=()=>S.jobs.some(j=>j.st=='run'&&j.w.app==S.app),wait0=()=>S.st[pid(S)]||S.st[S.app],gone=s=>!!(deepAt()&&scr().has&&!scr().has(s,arg()));
+const two1=()=>{const d=deepAt(),p=d&&S.path.length==1&&A().screens.find(x=>x.id==d.v);return p&&p.split&&!low()&&innerWidth>=1160?p:null},pkey=()=>S.app+'/'+(two1()||scr()).id,pane=()=>on()?S.pane[pkey()]||(two1()||scr()).pane||'open':'none',pid=w=>[w.app,w.view,...w.path.map(x=>x.s+':'+x.id)].join('/'),spotNow=()=>({app:S.app,view:S.view,path:[...S.path]}),here=j=>pid(j.w)==pid(S),jobAt=id=>S.jobs.find(j=>j.id==id&&here(j)),busy=()=>S.jobs.some(j=>j.st=='run'&&j.w.app==S.app),wait0=()=>S.st[pid(S)]||S.st[S.app],gone=s=>!!(deepAt()&&scr().has&&!scr().has(s,arg()));
+const leaving=()=>!!S.pv&&S.pv.key[0]!='g'&&gone(S.pv.s)&&!gone(now()),seen=()=>leaving()?now():shown();
 const V=(s,key)=>{const [id,k]=key.split('|');return thing(s,id).vals.find(v=>v.k==k)};
 const clock=()=>{const d=new Date;return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')},say=t=>{$('#say').textContent=t};
 // 変える。同じ値を続けて動かしたときは 1 回にまとめる（1 回の「戻す」で、動かす前に戻る）
@@ -35,25 +36,29 @@ function go(i){const h=hist(),c=h.cur;if(busy())return say('送り終わるま�
  if(e.w&&h.cur!=c){const v=A().screens.some(x=>x.id==e.w.view)?e.w.view:a0;if((S.view!=v||pid({...e.w,view:v})!=pid(S))&&!(S.view=='list'&&v==a0&&!e.w.path.length)){S.view=v;S.path=[...e.w.path];S.sel=null}}say(h.cur?h.list[h.cur].said+'ところ':'はじめに戻した');render()}
 function undo(){const h=hist();if(busy())return say('送り終わるまで、戻せません');if(h.cur&&h.cur==lo()){const b0=h.list[h.cur].back;if(b0&&b0.direct)return run('*',b0);pick(null);S.open='*wall';render();const b=$('.dd button');if(b)b.focus()}else go(h.cur-1)}
 const put=(key,o)=>{hist().used=1;const [id,k]=key.split('|'),t=thing(now(),id);if(t.vals.find(v=>v.k==k).turn)return turn(o.set);change(o.set,o.said||`${id=='*'?'':t.name+'の'}${k}を ${o.t}にした`,key)};
+// 「いま」の面で変わった数と、増えた行だけを短く色づける。画面を移ったときは出さない
+let lit0=null;const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,LIT='.s1 strong,.tr b,.rw>span,.rw em,nav em',lit=n=>{const e=n&&n.closest&&n.closest(LIT);if(e&&lit0&&!lit0.includes(e))lit0.push(e)};
+function glow(){const l=lit0||[];lit0=null;for(const e of l)if(e.isConnected)e.animate([{backgroundColor:'color-mix(in srgb,var(--mid) 45%,transparent)'},{backgroundColor:'transparent'}],{duration:900,easing:'ease-in'})}
 // いまの DOM を、新しい中身に合わせて直す（作り直さないので、指とキーの位置が残る）
 function morph(a,b){if(a.nodeType!=b.nodeType||a.nodeName!=b.nodeName){a.replaceWith(b);return}
- if(a.nodeType!=1){if(a.nodeType==3&&a.data!=b.data)a.data=b.data;return}
+ if(a.nodeType!=1){if(a.nodeType==3&&a.data!=b.data){a.data=b.data;lit(a.parentNode)}return}
  for(const x of [...a.attributes])if(!b.hasAttribute(x.name)&&x.name!='style')a.removeAttribute(x.name);if(a.hasAttribute('style')&&!b.hasAttribute('style'))a.removeAttribute('style');for(const x of [...b.attributes])if(a.getAttribute(x.name)!=x.value)a.setAttribute(x.name,x.value);if(a.nodeName=='INPUT'&&(document.activeElement!=a||!S.typing))a.value=b.getAttribute('value')||'';if(a.nodeName=='TEXTAREA'){if(document.activeElement!=a||!S.typing){if(a.value!=b.textContent)a.value=b.textContent;a.defaultValue=b.textContent}return}kids(a,b)}
 function kids(a,b){const key=n=>n.nodeType==1?n.getAttribute('data-k'):null,old=[...a.childNodes],by=new Map,free=old.filter(n=>!key(n));let at=a.firstChild;
  for(const n of old)if(key(n))by.set(key(n),[...(by.get(key(n))||[]),n]);  // 同じ名前の行が 2 つあっても、消し残さない
  for(const n of [...b.childNodes]){const k=key(n);let m=k&&by.has(k)?by.get(k).shift():null;if(!k){const i=free.findIndex(o=>o.nodeName==n.nodeName);if(i>=0)m=free.splice(i,1)[0]}
-  if(m){if(m!=at)a.insertBefore(m,at);else at=at.nextSibling;morph(m,n)}else a.insertBefore(n,at)}
+  if(m){if(m!=at)a.insertBefore(m,at);else at=at.nextSibling;morph(m,n)}else{a.insertBefore(n,at);if(lit0&&k&&n.matches('.rw'))lit($('span',n))}}
  for(const n of [...[...by.values()].flat(),...free])if(n.parentNode==a)n.remove()}
 const fill=(el,h)=>{const t=document.createElement('template');t.innerHTML=h;wrong(t.content);kids(el,t.content);return el};
 // ---- 操作の部品 ----
-const chips=(key,v)=>`<span class="sg" role="group" data-n="${v.opts.length}" aria-label="${key.split('|')[1]}">${v.opts.map((o,i)=>`<button class="c ${S.pv&&S.pv.key==key+i?'see':''}" data-opt="${key}|${i}" aria-pressed="${v.multi?!!o.on:o.t==V(now(),key).v}" ${v.multi&&!o.on&&o.n===0?'disabled':''} ${o.s?`aria-label="${esc(o.t)}"`:''}>${esc(o.s||o.t)}${o.n!=null?`<small>${o.n}</small>`:''}</button>`).join('')}</span>`;
+const emw=t=>[...String(t)].reduce((n,c)=>n+(c.charCodeAt(0)<256?.56:1),0),cw1=o=>emw(o.s||o.t)+(o.n!=null?.8+String(o.n).length*.5:0)+1.1,fits=v=>v.opts.reduce((n,o)=>n+cw1(o)+(v.main?1:0),0)<=(low()?innerWidth-(v.main?32:120):v.main?560:innerWidth<=1180?260:280)/(set.size=='b'?low()?19:15:low()?16:15);
+const chips=(key,v)=>`<span class="sg ${fits(v)?'':'mat'}" style="--w:${(Math.max(...v.opts.map(cw1))-(low()?.5:.2)).toFixed(1)}em" role="group" data-n="${v.opts.length}" aria-label="${key.split('|')[1]}">${v.opts.map((o,i)=>`<button class="c ${S.pv&&S.pv.key==key+i?'see':''}" data-opt="${key}|${i}" aria-pressed="${v.multi?!!o.on:o.t==V(now(),key).v}" ${v.multi&&!o.on&&o.n===0?'disabled':''} ${o.s?`aria-label="${esc(o.t)}"`:''}>${esc(o.s||o.t)}${o.n!=null?`<small>${o.n}</small>`:''}</button>`).join('')}</span>`;
 // 候補が 8 つまでなら全部並べる（一覧だけは − と ＋ に縮める）。多いものは − と ＋、割合は棒
 function ctl(id,v,small){const key=id+'|'+v.k,i=(v.opts||[]).findIndex(o=>o.t==v.v);if(v.ro)return `<span class="vv ro">${esc(v.v)}</span>`;
  if(v.ask)return `<input class="ty" data-ask="${key}" value="${esc(v.raw||'')}" aria-label="${v.k}" inputmode="${v.num?'numeric':'text'}" autocomplete="off">`;
  if(v.bar)return `<span class="br"><span class="seg" role="group" aria-label="${v.k}">${v.opts.map((o,n)=>n?`<button data-opt="${key}|${n}" class="${n<=i?'in':''}" aria-label="${o.t}" aria-pressed="${n==i}"></button>`:'').join('')}</span><b>${esc(v.v)}</b></span>`;
  if(v.seq&&(small||v.opts.length>8))return `<span class="sp"><button class="sb" data-step="${key}|-1" aria-label="${v.k}を減らす" ${i<=0?'disabled':''}>−</button><button class="vv" data-more="${key}" aria-expanded="${S.open==key}"><span class="t">${esc(v.v||'いろいろ')}</span></button><button class="sb" data-step="${key}|1" aria-label="${v.k}を増やす" ${i<0||i>=v.opts.length-1?'disabled':''}>＋</button></span>`;
  return chips(key,v)}
-const act=(id,a,i,c='')=>`<button class="a ${c}" data-act="${id}|${i}">${a.name}</button>`,goBtn=()=>{const l=whole(shown()).acts||[],no=!!ho('none',shown());return l.length?`<div class="gs">${l.map((a,i)=>act('*',a,i,i||a.sub||no?'':'go')).join('')}</div>`:''};
+const act=(id,a,i,c='')=>`<button class="a ${base1&&id=='*'?'':c}" data-act="${id}|${i}">${a.name}</button>`,goBtn=()=>{const l=whole(shown()).acts||[],no=!!ho('none',shown());return l.length?`<div class="gs">${l.map((a,i)=>act('*',a,i,i||a.sub||no?'':'go')).join('')}</div>`:''};
 // 戻せないことの確かめ・待ち・通信・失敗。押した場所にそのまま出す（別の窓は開かない）
 const prog=p=>p?`<u class="pg"><i style="width:${Math.round(p.done*100)}%"></i></u><p>${p.of} つのうち ${p.step} つ目。${esc(p.text)}<br>あと ${Math.max(1,Math.round(p.left))} 秒くらい</p>`:'<u class="pg go1"><i></i></u>';
 function blk(id){const k=S.ask,j=jobAt(id);
@@ -68,14 +73,22 @@ function away(){const l=S.jobs.filter(j=>!here(j)&&(j.st!='run'||j.show)),j=l.fi
 // 「いま」の面: 上に いまの状態、中に その内訳、下に 次に押す所。どのアプリでも同じ順
 const f1=v=>`<div class="f1"><i>${v.k}</i>${ctl('*',V(now(),'*|'+v.k))}</div>`,foot=w=>`${w.vals.map(f1).join('')}${w.note||''}${goBtn()}`;
 // 広い画面では、一覧から開いた中身の隣に、もとの一覧を残す（並べる型の、行の並びだけ）
-const two0=()=>{const d=deepAt(),p=d&&S.path.length==1&&A().screens.find(x=>x.id==d.v);return on()&&!low()&&innerWidth>=1160&&pane()!='full'&&p&&p.split?p:null};
+const two0=()=>on()&&pane()!='full'?two1():null;
+// もとの一覧の側として行う。ほかの画面へ移らなければ、開いているものへ戻る
+let base1=false;
+function asList(f){const p=S.path,v=S.view,z=S.path=[];base1=true;S.hold={p,z,v};try{return f()}finally{base1=false;back1()}}
+const back1=()=>{const h=S.hold;if(h){if(S.path==h.z&&!h.z.length&&S.view==h.v)S.path=h.p;S.hold=null}base1=false};
+const inSide=(e,f)=>e.target&&e.target.closest&&e.target.closest('#side')&&two0()?asList(f):f();
+const big=t=>low()&&t.length>16?esc(t):esc(t).replace(/(^|[^0-9.,:])([0-9][0-9.,:]*)(?= )/g,'$1<strong>$2</strong>');
 function side(){if(!on())return ['','','',''];const w0=wait0(),p=deepAt(),line=pane()!='open',par=p&&(S.path.length>1?A().deep[S.path[S.path.length-2].s].name:(A().screens.find(x=>x.id==S.view)||{}).name);
  const tools=`${p?`<button data-leave>${ic('arrow-left')}${esc(par)}</button>`:''}<button class="fd0" data-pane="${line?'open':'line'}" title="${line?'内訳を出す':'たたむ'}" aria-label="「いま」の面を${line?'ひらく':'たたむ'}">${ic(line?'chevron-right':'chevron-left')}</button>${p?`<b class="tt">${esc(whole(now()).name)}</b>`:''}${w0||gone(shown())?'':cat('tool',p)}${line||scr().wide?`<button class="ex" data-pane="full" title="主役だけにする" aria-label="主役だけにする">${ic('expand')}</button>`:''}`;
  if(w0&&(w0.show||w0.kind=='fail'))return [tools,`<h1>${esc(A().name||scr().name)}</h1>`,'',''];
- if(!w0&&!ho('narrow')&&(gone(shown())||scr().empty&&scr().empty(shown(),arg())))return [tools,`<h1>${esc(p?whole(now()).name:scr().name)}</h1>`,'',''];
+ if(!w0&&!ho('narrow')&&(gone(seen())||scr().empty&&scr().empty(seen(),arg())))return [tools,`<h1>${esc(p?whole(now()).name:scr().name)}</h1>`,'',''];
  const x=ho('side',tools);if(x)return x;
- const s=shown(),w=whole(s),pv=S.pv&&S.pv.key!='in',o=pv?whole(now()):w,h=w.html||esc(w.name);
- return [tools,`<h1>${h}</h1>${pv?`<p><span class="try">試し見</span>${o.name!=w.name?'いまは '+esc(o.name):''}</p>`:`<p>${esc(w.sub||'')}</p>${scr().hint&&!hist().used?`<p class="hint">${esc(scr().hint)}</p>`:''}`}`,cat('inner',s)+(scr().side?scr().side(s,arg(),{low:low(),two:!!two0()}):''),blk('*')||ho('foot',w,line)||foot(w)]}
+ const s=seen(),w=whole(s),pv=S.pv&&S.pv.key!='in',o=pv?whole(now()):w,h=w.html||(p?esc:big)(w.name);
+ return [tools,`<h1>${h}</h1>${say1(w,pv,o)}${!pv&&scr().hint&&!hist().used?`<p class="hint">${esc(scr().hint)}</p>`:''}`,cat('inner',s)+(scr().side?scr().side(s,arg(),{low:low()}):''),blk('*')||ho('foot',w,line)||foot(w)]}
+const say1=(w,pv,o)=>pv?`<p><span class="try">試し見</span>${o.name!=w.name?'いまは '+esc(o.name):gone(shown())?'ここから出ます':''}</p>`:`<p>${esc(w.sub||'')}</p>`;
+function head(){const s=seen(),w=whole(s),pv=S.pv&&S.pv.key!='in',W0=wait0();return `<div class="ht"><h1>${w.html||esc(w.name)}</h1>${scr().wide?`<button data-pane="full" title="主役だけにする" aria-label="主役だけにする">${ic('expand')}</button>`:''}<button data-leave title="閉じる" aria-label="閉じて、${esc(two1().name)}に戻る">${ic('dismiss')}</button></div>${say1(w,pv,pv?whole(now()):w)}${W0?'':`<div class="ha">${blk('*')||foot(w)}</div>`}`}
 // 行き先。PC は 6 つまで、スマホは 3 つまで帯に並べ、残りは「ほか」に入れる
 const dest=()=>gate()?[[S.view,gate().name,gate().icon,0]]:[...A().screens.map(x=>[x.id,x.name,x.icon,x.n?x.n(now()):0]),...P.flatMap(p=>p.dests?p.dests():[]),['set','設定','settings',0]],cnt0=(n,u='件')=>n?`<em>${n}<span class="vh"> ${u}</span></em>`:'',shut=()=>low()?3:6;
 function edge(){const h=hist(),e=h.list[h.cur],o=S.open||'',d=dest(),n=shut(),ph=low(),tabs=ph?d.filter(x=>x[0]!='set').slice(0,3):d.slice(0,n),rest=d.filter(x=>!tabs.includes(x)),exp=k=>`data-more="${k}" aria-expanded="${o==k}"`,L=lo();
@@ -85,7 +98,7 @@ function edge(){const h=hist(),e=h.list[h.cur],o=S.open||'',d=dest(),n=shut(),ph
  ${S.net=='off'?`<div class="net">${ic('offline')}つながっていません。${S.unsent?`${S.unsent} 件は、つながったら送ります`:'変えたことは残ります'}</div>`:S.sent?`<div class="net">${ic('check')}つながりました。${S.sent} 件を送りました</div>`:''}${away()}${cat('strip')}
  ${o=='*log'?log():o=='*wall'?`<div class="dd msg" data-for="*wall"><p><b>これより前には戻せません</b><br>${esc(e.wall)}</p>${e.back?`<button class="a" data-counter>${esc(e.back.name)}</button><p>${esc(e.back.note||'')}</p>`:''}</div>`:o=='*more'?`<div class="dd" data-for="*more">${rest.map(([k,n,i,c])=>`<button data-view="${k}" aria-pressed="${S.view==k}">${ic(i)}${n}${cnt0(c)}</button>`).join('')}${ph?`<hr><button data-more="*log" ${h.cur?'':'disabled'}>${ic('history')}変えた記録</button><button data-go="${h.cur+1}" ${h.cur<h.list.length-1?'':'disabled'}>${ic('redo')}やり直す</button>`:''}</div>`:ho('drop',o)||''}`}
 // 開いている途中・開けない・何もない。主役の場所に、理由と、次にできることを出す
-function state0(){const w=wait0(),e=!w&&gone(shown())?{title:'この時は、まだありません'}:!w&&scr().empty&&scr().empty(shown(),arg())||!w&&ho('none',shown());
+function state0(){const w=wait0(),e=!w&&gone(seen())?{title:'この時は、まだありません'}:!w&&scr().empty&&scr().empty(seen(),arg())||!w&&ho('none',shown());
  if(w)return w.kind=='wait'?w.show?`<div class="st0"><h2>開いています</h2>${prog(w.p)}</div>`:null:`<div class="st0" role="alert"><h2>${ic('warning')}開けませんでした</h2><p>${esc(w.why)}。${w.first?'':'前に開いたときの中身なら、見られます。'}</p><div class="gs"><button class="a go" data-reload>もう一度開く</button>${w.first?'':'<button class="a" data-cache>前の中身を見る</button>'}</div></div>`;
  return e?`<div class="st0"><h2>${esc(e.title)}</h2><p>${esc(e.text||'')}</p>${e.act?`<div class="gs"><button class="a go" data-fill>${esc(e.act.name)}</button></div>`:e.btn?`<div class="gs">${e.btn}</div>`:''}</div>`:null}
 function auto(){const x=ho('auto');if(x)return x;
@@ -95,7 +108,7 @@ function auto(){const x=ho('auto');if(x)return x;
 const drop=j=>{clearInterval(j.T);S.jobs=S.jobs.filter(x=>x!=j)},job=(id,a,st)=>{const o=jobAt(id);if(o)drop(o);const j={id,a,st,w:spotNow()};S.jobs.push(j);return j};
 // ok: 1 は確かめた後、2 は待ち終わった後
 function run(id,a,ok){
- if(ho('run',id,a))return;if(a.view)return visit(a.view);all('ran',id);if(a.open)return enter(a.open,a.id);if(a.at){const f=$(a.at);if(f){f.scrollIntoView({block:'center'});f.focus()}return}if(a.turn&&!a.send)return turn(a.set);
+ if(ho('run',id,a))return;if(a.view)return visit(a.view);all('ran',id);if(a.open)enter(a.open,a.id);if(a.at){const f=$(a.at);if(f){if(!a.open)f.scrollIntoView({block:'center'});f.focus()}return}if(a.open)return;if(a.turn&&!a.send)return turn(a.set);
  if(a.check&&!ok){S.pv=null;S.open=null;S.ask={id,a,w:spotNow()};render();const b=$('.blk [data-no]');if(b)b.focus({preventScroll:true});return}
  S.ask=null;if(a.wait&&ok!=2){S.pv=null;S.open=null;const j=job(id,a,'count');j.left=a.wait;j.T=setInterval(()=>{if(--j.left<=0)fire(j);else render()},1000*(window.FAST||1));render();const b=$('.blk [data-stop]');if(b)b.focus({preventScroll:true});return}
  if(a.post)return ho('post',a);if(a.send)return send(id,a);fin(a)}
@@ -113,21 +126,22 @@ function need(){const x=scr();if(on()&&x.load&&x.ready&&!x.ready(now(),arg())&&!
 function setNet(n){if(S.net=='off'&&n!='off'&&S.unsent){S.sent=S.unsent;S.unsent=0;setTimeout(()=>{S.sent=0;render()},5000)}S.net=n;render();all('net',n)}
 // 奥へ進む・戻る。戻ったら、見ていた所と、開いたものに戻る
 const spot=()=>[$('#slot').scrollTop,$('#body').scrollTop],toSpot=p=>{$('#slot').scrollTop=p[0];$('#body').scrollTop=p[1]};
-function enter(s,id,from){const d=deepAt();S.ask=null;all('reset');if(d&&d.s==s)S.path[S.path.length-1]={...d,id,from:from||d.from};else S.path.push({s,id,v:S.view,from:from||S.sel,at:spot()});if(!on())S.view=A().screens[0].id;S.sel=null;if(scr().seen)hist().pt.push(scr().seen(id));pick(null);need();if(!scr().stick)toSpot([0,0]);say(whole(now()).name);const c=$('#lst [aria-current]'),b=c||$('[data-leave]');if(c)c.scrollIntoView({block:'nearest'});if(b)b.focus({preventScroll:true})}
-function leave(){S.ask=null;all('reset');const p=S.path.pop();S.view=p.v;pick(null);toSpot(p.at);const e=p.from&&$(`#in [data-pick="${p.from}"],#in [data-into$="|${p.from}"]`);if(e)e.focus({preventScroll:true})}
+const rowY=(q,id)=>{const e=$$(q+' [data-into]').find(e=>e.dataset.into.endsWith('|'+id)),r=e&&e.getBoundingClientRect(),b=$('#body').getBoundingClientRect();return r&&r.height&&r.bottom>b.top&&r.top<b.bottom?r.top:null},keepY=(box,q,id,y)=>{const e=$$(q+' [data-into]').find(e=>e.dataset.into.endsWith('|'+id));if(!e)return;/* 押した行は、押した所の下に残す。上の端で行が切れない位置に寄せる */const r=e.getBoundingClientRect(),b=$(box).getBoundingClientRect();if(y!=null){if(Math.abs(r.top-y)<1)return;const B=$(box);B.scrollTop+=r.top-y;if(box=='#lst'){const t0=B.scrollTop,h=$('h2',B),top=b.top+(h?h.offsetHeight:0),l=$$('.kr',B).map(x=>t0+x.getBoundingClientRect().top-top).filter(t=>t-t0>=-20&&t-t0<=r.height-28).sort((a,c)=>Math.abs(a-t0)-Math.abs(c-t0));if(t0&&l.length)B.scrollTop=Math.round(l[0])}}else if(r.top<b.top+48||r.bottom>b.bottom)$(box).scrollTop+=r.top-b.top-b.height/3};
+function enter(s,id,from){const d=deepAt()||S.hold&&S.hold.p[0],y0=low()?null:rowY(two0()||S.hold?'#lst':'#in',id);S.ask=null;all('reset');if(d&&d.s==s)S.path=[...(S.hold?S.hold.p:S.path).slice(0,-1),{...d,id,from:from||d.from}];else S.path.push({s,id,v:S.view,from:from||S.sel,at:spot()});if(!on())S.view=A().screens[0].id;S.sel=null;if(scr().seen)hist().pt.push(scr().seen(id));pick(null);need();if(!scr().stick)toSpot([0,0]);if(two0())keepY('#lst','#lst',id,y0);say(whole(now()).name);const c=$('#lst [aria-current]'),b=c||$('[data-leave]');if(b)b.focus({preventScroll:true})}
+function leave(){const y0=two0()?rowY('#lst',arg()):null;S.ask=null;all('reset');const p=S.path.pop();S.view=p.v;pick(null);toSpot(p.at);if(y0!=null&&rowY('#in',p.id)==null)keepY('#slot','#in',p.id,y0);const e=p.from&&$(`#in [data-pick="${p.from}"],#in [data-into$="|${p.from}"]`);if(e)e.focus({preventScroll:true})}
 function visit(v){S.view=v;S.path=[];S.ask=null;all('reset');pick(null);need();if(!scr().stick||!on())toSpot([0,0])}
 const KEYS=['data-act','data-opt','data-step','data-more','data-ask','data-tap','data-view','data-in','data-go','data-undo','data-leave','data-pane','data-yes','data-no','data-into'],mark=f=>f&&KEYS.map(k=>f.getAttribute&&f.getAttribute(k)!=null&&`[${k}="${CSS.escape(f.getAttribute(k))}"]`).find(Boolean);
 // 書いたものが読めないとき: 欄のすぐ下に理由を出し、書いたものは残す
 function wrong(n){if(S.err)$$(`[data-ask="${S.err.key}"],[data-in="${S.err.key}"]`,n).forEach(e=>{e.classList.add('bad');if(e.nodeName=='TEXTAREA')e.textContent=S.err.v;else e.setAttribute('value',S.err.v);e.setAttribute('aria-invalid','true');e.setAttribute('aria-describedby','er');e.insertAdjacentHTML('afterend',`<p class="er" id="er">${esc(S.err.msg)}</p>`)})}
 const put2=(el,h)=>{const t=document.createElement('template');t.innerHTML=h;all('paint',t.content);wrong(t.content);kids(el,t.content)};
-function render(again){if(mute)return;all('before');while(S.path.length&&on()&&gone(now())){const p=S.path.pop();S.view=p.v;S.sel=null}
+function render(again){if(mute)return;back1();all('before');while(S.path.length&&on()&&gone(now())){const p=S.path.pop();S.view=p.v;S.sel=null}
  const c=R.classList,sc=on(),pn=pane(),B=$('#body');c.toggle('dark',set.theme=='dark');c.toggle('big',set.size=='b');c.toggle('pv',!!S.pv);c.toggle('mine',sc&&!!ho('mine'));c.toggle('full',pn=='full');all('cls',c);B.className=(sc?pn=='open'?'':'line':'solo')+(B.scrollTop>40&&low()?' sc':'')+(two0()?' two':'');
- const f=document.activeElement,fk=mark(f),fp=f&&f.closest&&(['#card','#edge','#side','#pen'].find(q=>f.closest(q))||'#in')+' ',sl=$('#slot'),I=$('#in');fill($('#unfull'),pn=='full'?`${wait0()||gone(shown())?'':goBtn()}<button class="a" data-pane="line">${ic('collapse')}もとの表示</button>`:'');
+ const f=document.activeElement,fk=mark(f),fp=f&&f.closest&&(['#card','#edge','#side','#hd','#lst','#pen'].find(q=>f.closest(q))||'#in')+' ',sl=$('#slot'),I=$('#in');fill($('#unfull'),pn=='full'?`${wait0()||gone(shown())?'':goBtn()}<button class="a" data-pane="line">${ic('collapse')}もとの表示</button>`:'');
  const x={sc,pn,B,I,sl,C:$('#card'),ro:low()?B:sl};all('pre',x);
- side().forEach((h,i)=>put2($('.s'+i),h));const H0=i=>$('.s'+i).offsetHeight;if(low()&&H0(3))S.h3=H0(3);
- const tw=two0(),LS=$('#lst');put2(LS,tw?tw.draw(shown(),{w:LS.clientWidth,h:LS.clientHeight,two:arg()}):'');
+ const tw=two0(),me=S.app+'/'+S.view+(tw?'':S.path.map(x=>'/'+x.s+x.id).join());lit0=calm()||S.me!=me||wait0()?null:[];S.me=me;(tw?asList(side):side()).forEach((h,i)=>put2($('.s'+i),h));put2($('#hd'),tw?head():'');const H0=i=>$('.s'+i).offsetHeight;if(low()&&H0(3))S.h3=H0(3);
+ const LS=$('#lst'),nx=tw&&asList(()=>ho('none',shown()));put2(LS,!tw?'':nx?`<p class="no0">${esc(nx.title)}</p>`:tw.draw(shown(),{w:LS.clientWidth,h:LS.clientHeight,two:arg()}));
  const box=x.box={w:sl.clientWidth,h:!low()?sl.clientHeight:pn=='full'?B.clientHeight:Math.max(Math.round(innerHeight*.44),sc&&scr().wide?B.clientHeight-(deepAt()?H0(0):0)-H0(1)-(S.h3||0)-$('#pen').offsetHeight-(scr().side?104:0):0),low:low()};
- const st=x.st=sc?state0():null,tb=sc&&!st?cat('tail'):'';I.inert=S.jobs.some(j=>j.st=='run'&&j.show&&here(j));I.style.gridTemplateRows=tb?'1fr auto':'';put2(I,st||(sc?scr().draw(shown(),box,arg())+tb:auto()));fill($('#edge'),edge());fill(x.C,ho('card')||'');R.style.setProperty('--eh',$('#edge').offsetHeight+'px');
+ const st=x.st=sc?state0():null,sd=tw&&!st&&scr().side?scr().side(seen(),arg(),{low:false,two:true}):'',tb=sc&&!st?cat('tail')+(sd?`<div class="ft" data-k="*ft">${sd}</div>`:''):'';I.inert=S.jobs.some(j=>j.st=='run'&&j.show&&here(j));I.style.gridTemplateRows=tb?tw?'auto auto':'1fr auto':'';I.classList.toggle('out',sc&&leaving());put2(I,st||(sc?scr().draw(seen(),box,arg())+tb:auto()));fill($('#edge'),edge());glow();fill(x.C,ho('card')||'');R.style.setProperty('--eh',$('#edge').offsetHeight+'px');
  I.style.paddingBottom='';if(pn=='full'&&!low()&&I.scrollHeight>sl.clientHeight+1)I.style.paddingBottom='88px';
  if(again!==true&&(sl.clientWidth!=box.w||!low()&&sl.clientHeight!=box.h))return render(true);
  const dd=$('.dd');if(dd&&!low()){const b=$(`.bar [data-more="${dd.dataset.for}"]`).getBoundingClientRect();dd.style.left=Math.max(12,Math.min(b.left,innerWidth-dd.offsetWidth-24))+'px'}
@@ -137,7 +151,7 @@ function render(again){if(mute)return;all('before');while(S.path.length&&on()&&g
 function pick(id,nth=0){if(S.err&&S.err.card)S.err=null;if(S.ask&&S.ask.id!='*'&&S.ask.id!='set'&&S.ask.id!=id)S.ask=null;Object.assign(S,{sel:id,nth,open:null,pv:null,pos:null});render();const a=id&&!matchMedia('(pointer:coarse)').matches&&$('#card [data-ask]');if(a){a.focus();a.select()}}
 let scrub=null,quiet=false,wait,tapAt=0;
 const opt=b=>{const [id,k,i]=b.dataset.opt.split('|');if((S.open||'').startsWith('*|'))S.open=null;put(id+'|'+k,V(now(),id+'|'+k).opts[i])};
-document.addEventListener('click',e=>{const q=k=>e.target.closest(`[data-${k}]`);let b;if(quiet){quiet=false;return}
+document.addEventListener('click',e=>inSide(e,()=>{const q=k=>e.target.closest(`[data-${k}]`);let b;if(quiet){quiet=false;return}
  const inC=e.target.closest('#card');if(ho('click',e,q,inC))return;
  if(b=q('view'))return visit(b.dataset.view);
  if(b=q('pane')){S.pane[pkey()]=b.dataset.pane;S.pos=null;render();const f=$(b.dataset.pane=='full'?'#unfull [data-pane]':'[data-pane]');if(f)f.focus({preventScroll:true});return}
@@ -154,26 +168,26 @@ if(q('off')){if(!ho('back'))pick(null);return}if(b=q('go')){S.open=null;return g
  if(b=q('set')){const [g,v]=b.dataset.set.split('/');set[g]=v;return render()}
  if(b=q('tap')){const a=scr().tap(now(),b.dataset.tap);S.sel=null;S.open=null;return change(a.set,a.said,a.key)}
  if(ho('touch',e,q,inC))return;if(b=q('into')){const [d,i]=b.dataset.into.split('|');return enter(d,i,i)}
- if(!inC&&!e.target.closest('.dd,input,.blk,#side,#pen,#live')&&(S.sel||S.open))return pick(null);ho('bare',e,q,inC)});
+ if(!inC&&!e.target.closest('.dd,input,.blk,#side,#hd,#pen,#live')&&(S.sel||S.open))return pick(null);ho('bare',e,q,inC)}));
 // 決める前に見せる: 候補に重ねる（指はなぞる・キーは移る）と、決めた後の姿が主役に出る
 const want=e=>{const o=e&&e.closest('[data-opt]'),g=e&&e.closest('.dd [data-go]'),a=e&&e.closest('[data-act]'),x0=e&&ho('want',e);if(x0)return x0;if(o){const [id,k,i]=o.dataset.opt.split('|');return [id+'|'+k+i,V(now(),id+'|'+k).opts[i].set]}if(g)return ['g'+g.dataset.go,s=>{for(const k in s)delete s[k];const x=hist().list[g.dataset.go]&&fresh(hist(),+g.dataset.go);if(x)Object.assign(s,structuredClone(x.s))}];if(a){const [id,i]=a.dataset.act.split('|'),x=thing(now(),id).acts[i];if(x&&x.set&&!x.still&&!x.post&&!x.check&&!x.wait&&!x.send&&!x.wall&&!x.turn)return ['a'+a.dataset.act,x.set]}return [null,null]};
-document.addEventListener('pointermove',e=>{if(e.pointerType=='mouse'){if(S.pv&&S.pv.hold||S.typing)return;const [k,f]=want(e.target);clearTimeout(wait);if(!k)return S.pv&&preview(null);if(S.pv&&S.pv.key==k)return;wait=setTimeout(()=>preview(k,f),k[0]=='a'?260:60)}
- else if(scrub){const [k,f]=want(document.elementFromPoint(e.clientX,e.clientY));preview(k,f)}});
-document.addEventListener('pointerdown',e=>{clearTimeout(wait);if(e.pointerType=='mouse')return;const o=e.target.closest('[data-opt]');if(!o)return;if(o.hasPointerCapture(e.pointerId))o.releasePointerCapture(e.pointerId);const [k,f]=want(o);scrub={k};preview(k,f)});
+document.addEventListener('pointermove',e=>{if(e.pointerType=='mouse'){if(S.pv&&S.pv.hold||S.typing)return;const [k,f]=inSide(e,()=>want(e.target));clearTimeout(wait);if(!k)return S.pv&&preview(null);if(S.pv&&S.pv.key==k)return;wait=setTimeout(()=>preview(k,f),k[0]=='a'?260:60)}
+ else if(scrub){const t=document.elementFromPoint(e.clientX,e.clientY),[k,f]=inSide({target:t},()=>want(t));preview(k,f)}});
+document.addEventListener('pointerdown',e=>{clearTimeout(wait);if(e.pointerType=='mouse')return;const o=e.target.closest('[data-opt]');if(!o)return;if(o.hasPointerCapture(e.pointerId))o.releasePointerCapture(e.pointerId);const [k,f]=inSide(e,()=>want(o));scrub={k};preview(k,f)});
 // 指は、離した時に決める（あとから届く click は数えない）
-document.addEventListener('pointerup',e=>{if(!scrub)return;scrub=null;tapAt=Date.now();const el=document.elementFromPoint(e.clientX,e.clientY),o=el&&el.closest('[data-opt]');if(o)opt(o);else preview(null)});document.addEventListener('pointercancel',()=>{if(scrub){scrub=null;preview(null)}});
-document.addEventListener('focusin',e=>{const o=e.target.closest('[data-opt]');if(o&&o.matches(':focus-visible'))preview(...want(o));else if(S.pv&&!S.pv.hold&&e.target.matches(':focus-visible'))preview(null)});
+document.addEventListener('pointerup',e=>{if(!scrub)return;scrub=null;tapAt=Date.now();const el=document.elementFromPoint(e.clientX,e.clientY),o=el&&el.closest('[data-opt]');if(o)inSide({target:o},()=>opt(o));else preview(null)});document.addEventListener('pointercancel',()=>{if(scrub){scrub=null;preview(null)}});
+document.addEventListener('focusin',e=>{const o=e.target.closest('[data-opt]');if(o&&o.matches(':focus-visible'))preview(...inSide(e,()=>want(o)));else if(S.pv&&!S.pv.hold&&e.target.matches(':focus-visible'))preview(null)});
 document.addEventListener('keydown',e=>{const t=e.target,d={ArrowRight:[1,0],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowUp:[0,-1]}[e.key],o=t.closest('[data-opt],.dd button');if(ho('key',e,t,d,o))return;if(d&&d[1]&&t.closest('#lst')){const l=$$('#lst .km'),n=l[l.indexOf(t.closest('.km'))+d[1]];e.preventDefault();if(n)n.click();return}
  if(e.key=='Escape'){if(S.ask){S.ask=null;return render()}if(S.typing){S.typing=false;S.pv=null}if(S.open&&S.open[0]=='*'){const k=S.open;S.open=null;S.pv=null;render();const b=$(`.bar [data-more="${k}"]`);if(b)b.focus()}else if(ho('esc')){}else if(pane()=='full'){S.pane[pkey()]='line';render()}else if(S.path.length&&on())leave()}
  else if(on()&&!t.closest('button:not([data-act]):not([data-leave]):not([data-pane]),input,textarea,[data-pick]')&&(whole(now()).acts||[]).some(a=>a.key==e.key)){e.preventDefault();run('*',whole(now()).acts.find(a=>a.key==e.key))}
  else if(d&&o){e.preventDefault();const l=$$('button',o.closest('.sg,.seg,.dd'));l[(l.indexOf(o)+d[0]+d[1]+l.length)%l.length].focus()}
- else if(e.key=='Enter'&&t.matches('[data-ask],[data-in]')&&(t.nodeName!='TEXTAREA'||e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();const c=t.closest('#card'),bad=finish(t)===false;if(bad){const f=$('.bad');if(f){f.focus();f.select()}}else if(c){if(!ho('back'))pick(null)}else t.blur()}
+ else if(e.key=='Enter'&&t.matches('[data-ask],[data-in]')&&(t.nodeName!='TEXTAREA'||e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();const c=t.closest('#card'),bad=inSide(e,()=>finish(t))===false;if(bad){const f=$('.bad');if(f){f.focus();f.select()}}else if(c){if(!ho('back'))pick(null)}else t.blur()}
  else if((e.key=='z'||e.key=='y')&&(e.ctrlKey||e.metaKey)&&!S.typing){e.preventDefault();if(e.shiftKey||e.key=='y')go(hist().cur+1);else if(hist().cur)undo()}});
 // 書く: 書いている間も主役に出て、Enter か、ほかへ移ると決まる
 const read=f=>f.matches('[data-ask]')?V(now(),f.dataset.ask).read(f.value):V(now(),f.dataset.in).read(f.value);
-document.addEventListener('input',e=>{const f=e.target;if(ho('input',f))return;S.typing=true;S.err=null;const r=read(f);if(!r||r.err){S.pv=null;return render()}const s=structuredClone(now());r.set(s);S.pv={key:'in',s,hold:true};render()});
+document.addEventListener('input',e=>inSide(e,()=>{const f=e.target;if(ho('input',f))return;S.typing=true;S.err=null;const r=read(f);if(!r||r.err){S.pv=null;return render()}const s=structuredClone(now());r.set(s);S.pv={key:'in',s,hold:true};render()}));
 function finish(f){if(!S.typing)return;const r=read(f);S.typing=false;S.pv=null;if(r&&r.err){S.err={key:f.dataset.ask||f.dataset.in,msg:r.err,v:f.value,card:!!f.closest('#card')};say(r.err);render();return false}if(r)put(f.dataset.ask||f.dataset.in,r);else render()}
-document.addEventListener('focusout',e=>{if(e.target.matches('[data-ask],[data-in]'))finish(e.target)});
+document.addEventListener('focusout',e=>{if(e.target.matches('[data-ask],[data-in]'))inSide(e,()=>finish(e.target))});
 document.addEventListener('scroll',e=>{if(e.target.id=='body')e.target.classList.toggle('sc',e.target.scrollTop>40)},true);
 // アプリを足す。土台は、アプリの名前も中身の形も知らない
 function add(k,a){APPS[k]=a;if(!a.screens)a.screens=[{...a,id:'main',name:a.main,load:null}];a.screens.forEach(x=>{x.name=x.name||x.main});for(const d in a.deep||{})a.deep[d].id=d;H[k]={list:[{s:a.first(),t:'8:00',at:0,p:0}],cur:0,pt:[]};(a.seed||[]).forEach(([f,said,t])=>{const s=structuredClone(H[k].list[H[k].cur].s);f(s);H[k].list.push({s,said,t,at:0,p:0});H[k].cur++})}
