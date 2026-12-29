@@ -16,4 +16,26 @@ add('photo',{title:'写真',icon:'map',first:()=>({p:Array.from({length:window.N
   things:s=>s.p.map(x=>({id:x.id,name:'写真 '+(+x.id.slice(1)+1),vals:[{k:'気に入り',v:x.like?'入れる':'入れない',opts:['入れない','入れる'].map((o,i)=>({t:o,set:y=>{y.p.find(z=>z.id==x.id).like=i}}))}],acts:[{name:'大きく見る',open:'big',id:x.id},{name:'消す',said:'写真を消した',set:y=>{y.p=y.p.filter(z=>z.id!=x.id)}}]})),whole:s=>({name:`${D(s.p.length)} 枚`,sub:`気に入り ${s.p.filter(x=>x.like).length} 枚`,vals:[],acts:[]})}],
  deep:{big:{name:'大きく見る',pane:'full',has:(s,i)=>s.p.some(x=>x.id==i),draw:(s,b,i)=>`<div style="${PH(+i.slice(1))};width:100%;height:${b.h}px"></div>`,whole:(s,i)=>{const n=s.p.findIndex(x=>x.id==i);return {name:'写真 '+(+i.slice(1)+1),sub:`${n+1} / ${s.p.length}`,vals:[],acts:[{name:s.p[n].like?'気に入りから外す':'気に入りに入れる',said:'気に入りを変えた',set:x=>{x.p[n].like^=1}},{name:'消す',said:'写真を消した',set:x=>{x.p.splice(n,1)}}]}}}}});
 add('bus',{title:'バス',main:'バス',icon:'walk',first:()=>({n:[3,9,15],to:'駅'}),draw:s=>`<div style="padding:24px 28px">${s.n.map((m,i)=>`<div data-k="b${i}" style="padding:14px 0;border-bottom:1px solid var(--line)">${s.to}行き　あと ${m} 分</div>`).join('')}</div>`,things:s=>[],whole:s=>({name:`あと ${s.n[0]} 分`,sub:s.to+'行き',vals:[{k:'行き先',v:s.to,opts:['駅','大学','港'].map(t=>({t,set:x=>{x.to=t}}))}],acts:[]})});
+// 予定表: 空いた所を押して足す、引いて動かす
+const CW=700,CH=1200;
+add('cal',{title:'予定',main:'週',icon:'clock',many:1,wide:1,unit:'件',first:()=>({nx:0,e:[{id:'e1',d:1,t:9,l:2,n:'授業'},{id:'e2',d:3,t:13,l:3,n:'仕事'},{id:'e3',d:5,t:10,l:1,n:'歯医者'}]}),
+ draw:(s,b)=>`<div data-blank="${CW}" style="position:relative;height:720px;margin:16px;background:repeating-linear-gradient(var(--card) 0 59px,var(--line) 59px 60px)">${s.e.map(e=>`<button data-k="${e.id}" data-pick="${e.id}" data-drag="${e.id}" style="position:absolute;left:${e.d/7*100}%;width:13.6%;top:${(e.t-8)*60}px;height:${e.l*60-2}px;background:var(--tint);border:1px solid var(--acc);padding:4px;overflow:hidden">${e.n}</button>`).join('')}</div>`,
+ things:s=>s.e.map(e=>({id:e.id,name:e.n,vals:[{k:'長さ',v:e.l+' 時間',opts:[1,2,3].map(l=>({t:l+' 時間',set:x=>{x.e.find(y=>y.id==e.id).l=l}}))}],acts:[{name:'消す',sub:1,said:'消した',set:x=>{x.e=x.e.filter(y=>y.id!=e.id)}}]})),
+ blank:(s,p)=>{const d=Math.floor(p.x/100),t=8+Math.floor(p.y/p.k/60);return {name:`${'日月火水木金土'[d]}曜 ${t}:00`,acts:[{name:'予定を足す',said:'予定を足した',set:x=>{x.e.push({id:'n'+x.nx++,d,t,l:1,n:'新しい予定'})},then:s=>s.e[s.e.length-1].id}]}},
+ drag:(s,i,d)=>({said:'動かした',set:x=>{const e=x.e.find(y=>y.id==i),k=d.k||1;e.d=Math.max(0,Math.min(6,e.d+Math.round(d.dx/100)));e.t=Math.max(8,Math.min(19,e.t+Math.round(d.dy/k/60)))}}),
+ whole:s=>({name:`予定 ${s.e.length} 件`,sub:'',vals:[],acts:[]})});
+// 投稿: 上に増える、続きを読む、印を付ける
+add('feed',{title:'投稿',main:'みんなの写真',list:false,icon:'grid',first:()=>({nx:0,p:Array.from({length:12},(_,i)=>({id:'a'+i,l:0}))}),
+ draw:s=>`<div style="max-width:560px;margin:0 auto;padding:16px;width:100%">${s.p.map(x=>`<section data-k="${x.id}" style="padding-bottom:20px"><div style="height:300px;background:hsl(${x.id.length*50+parseInt(x.id.slice(1))*47} 25% 45%)"></div><button class="a" data-act="${x.id}|0">${x.l?'いいねをやめる':'いいね'}</button></section>`).join('')}</div>`,
+ things:s=>s.p.map(x=>({id:x.id,name:'写真 '+x.id,vals:[],acts:[{name:'いいね',said:'いいねを付けた',set:y=>{const z=y.p.find(z=>z.id==x.id);z.l^=1}}]})),
+ whole:s=>({name:`${s.p.length} 枚`,sub:'',vals:[],acts:[]}),tail:s=>s.p.length>40?null:{name:'続きを見る',load:rep=>net('読んでいます')(rep).then(()=>x=>{const n=x.p.length;for(let i=0;i<12;i++)x.p.push({id:'b'+(n+i),l:0})})}});
+// 通話: 時間が決まっていない、続いているもの
+add('call',{title:'通話',main:'相手',list:false,icon:'chat',first:()=>({on:0,t0:0,mic:1}),draw:s=>`<div style="padding:24px"><p>${s.on?'話しています':'原さん'}</p></div>`,things:s=>[],
+ live:s=>s.on?{name:'原さんと通話中',sub:mmss((Date.now()-s.t0)/1000),run:1,note:s.mic?'':'声を切っています',go:{v:'main'},acts:[{name:s.mic?'声を切る':'声を出す',icon:'volume',set:x=>{x.mic^=1}},{name:'切る',icon:'dismiss',set:x=>{x.on=0}}]}:null,
+ whole:s=>({name:s.on?'通話中':'原さん',sub:'',vals:[],acts:s.on?[]:[{name:'電話をかける',turn:1,send:net('呼び出しています'),doing:'呼び出しています',set:x=>{x.on=1;x.t0=Date.now()}}]})});
+// ログイン: 入るまでは、行き先を出さない
+add('gate',{title:'預金',main:'残高',icon:'list',first:()=>({id:'',pw:'',ok:0}),draw:s=>`<p style="padding:24px">入りました</p>`,things:s=>[],whole:s=>({name:'残高 12,000 円',sub:'',vals:[],acts:[]}),
+ gate:{id:'gate',name:'入る',icon:'exam',on:s=>!s.ok,draw:s=>`<div class="fm">${[['id','番号','text'],['pw','合言葉','password']].map(([k,n,t])=>`<div class="fd"><label for="g${k}">${n}</label><input id="g${k}" type="${t}" data-in="f|${n}" value="${esc(s[k])}"></div>`).join('')}</div>`,
+  things:s=>[{id:'f',name:'入る',vals:[['id','番号'],['pw','合言葉']].map(([k,n])=>({k:n,v:s[k],turn:1,read:t=>({t,set:x=>{x[k]=t}})}))}],
+  whole:s=>({name:'入ってください',sub:'',vals:[],acts:s.id&&s.pw?[{name:'入る',turn:1,doing:'確かめています',failed:'入れませんでした',keep:'番号は、そのまま残っています',send:()=>net('確かめています')(()=>{}).then(()=>{if(now().pw!='umi')throw Error('番号か合言葉が違います')}),set:x=>{x.ok=1;x.pw=''}}]:[{name:'番号を書く',at:'#gid'}]})}});
 const ap=k=>{S.app=k;visit(A().screens[0].id)};
